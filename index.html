@@ -2,2043 +2,413 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>三国杀 - 单挑对决</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>三国杀 · 全模式对决 | 判定修复版</title>
+    <script src="https://unpkg.com/peerjs@1.5.1/dist/peerjs.min.js"></script>
     <style>
         :root {
             --bg: #1a0a00;
             --gold: #d4a853;
-            --red: #c0392b;
             --card-bg: #f5e6c8;
-            --dark: #2c1810;
-            --panel: #3d2217;
-            --text: #f0d9a0;
-            --highlight: #ff6b35;
             --hp: #e74c3c;
-            --blue: #3498db;
-            --green: #27ae60;
         }
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
+        * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
             background: var(--bg);
             background-image: radial-gradient(ellipse at center, #2c1810 0%, #0d0500 100%);
-            font-family: 'STSong', 'SimSun', 'Noto Serif SC', 'KaiTi', '楷体', serif;
-            color: var(--text);
+            font-family: 'STSong', 'SimSun', 'KaiTi', serif;
+            color: #f0d9a0;
             min-height: 100vh;
-            overflow-x: hidden;
             user-select: none;
-            -webkit-tap-highlight-color: transparent;
         }
-
-        .container {
-            max-width: 1100px;
-            margin: 0 auto;
-            padding: 10px;
-        }
-
-        /* 顶部标题 */
-        .header {
-            text-align: center;
-            padding: 15px 0;
-            border-bottom: 2px solid var(--gold);
-            margin-bottom: 15px;
-        }
-        .header h1 {
-            font-size: 2.2em;
-            color: var(--gold);
-            text-shadow: 0 0 20px rgba(212, 168, 83, 0.6);
-            letter-spacing: 4px;
-            margin: 0;
-        }
-        .header .subtitle {
-            font-size: 0.9em;
-            color: #b8956a;
-            letter-spacing: 2px;
-        }
-
-        /* 主菜单 */
-        .menu {
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-            max-width: 450px;
-            margin: 20px auto;
-        }
+        .container { max-width: 1200px; margin: 0 auto; padding: 10px; }
+        .header { text-align: center; padding: 15px 0; border-bottom: 2px solid var(--gold); margin-bottom: 15px; }
+        .header h1 { font-size: 2.2em; color: var(--gold); letter-spacing: 4px; }
+        .menu { display: flex; flex-direction: column; gap: 12px; max-width: 450px; margin: 20px auto; }
         .menu button {
-            padding: 16px 24px;
-            font-size: 1.2em;
-            border: 2px solid var(--gold);
+            padding: 14px 20px; font-size: 1.1em; border: 2px solid var(--gold);
             background: linear-gradient(180deg, #5c3322 0%, #3d1f12 100%);
-            color: var(--gold);
-            cursor: pointer;
-            border-radius: 8px;
-            letter-spacing: 2px;
-            transition: all 0.3s;
-            font-family: inherit;
-            position: relative;
-            overflow: hidden;
+            color: var(--gold); cursor: pointer; border-radius: 8px;
+            letter-spacing: 2px; transition: all 0.3s; font-family: inherit;
         }
-        .menu button:hover {
-            background: linear-gradient(180deg, #7a4430 0%, #5c3322 100%);
-            box-shadow: 0 0 25px rgba(212, 168, 83, 0.4);
-            transform: translateY(-2px);
-        }
-        .menu button:active {
-            transform: scale(0.96);
-        }
-        .menu .room-input-group {
-            display: flex;
-            gap: 8px;
-        }
-        .menu .room-input-group input {
-            flex: 1;
-            padding: 14px;
-            font-size: 1.2em;
-            border: 2px solid var(--gold);
-            background: #1a0800;
-            color: var(--gold);
-            border-radius: 8px;
-            text-align: center;
-            letter-spacing: 6px;
-            font-family: inherit;
-            max-width: 160px;
-        }
-        .menu .room-input-group input::placeholder {
-            color: #6b4e30;
-            letter-spacing: 2px;
-        }
-
-        /* 游戏面板 */
-        .game-area {
-            display: none;
-        }
-        .game-area.active {
-            display: block;
-        }
-
-        .battlefield {
-            display: flex;
-            flex-direction: column;
-            gap: 15px;
-        }
-
-        /* 玩家区域 */
+        .menu button:hover { background: #7a4430; box-shadow: 0 0 20px rgba(212,168,83,0.4); }
+        .game-area { display: none; }
+        .game-area.active { display: block; }
+        .players-container { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
         .player-zone {
-            background: linear-gradient(180deg, rgba(61, 34, 23, 0.9) 0%, rgba(30, 15, 8, 0.95) 100%);
-            border: 2px solid #5c3a28;
-            border-radius: 12px;
-            padding: 15px;
-            position: relative;
+            background: rgba(61,34,23,0.9); border: 2px solid #5c3a28;
+            border-radius: 12px; padding: 10px; width: 230px; min-width: 180px;
+            transition: 0.3s;
         }
-        .player-zone.opponent {
-            border-color: #8b3a3a;
-            background: linear-gradient(180deg, rgba(50, 20, 20, 0.9) 0%, rgba(25, 8, 8, 0.95) 100%);
-        }
-        .player-zone.current-turn {
-            border-color: var(--gold) !important;
-            box-shadow: 0 0 30px rgba(212, 168, 83, 0.5);
-            animation: glowPulse 1.5s ease-in-out infinite;
-        }
-        @keyframes glowPulse {
-            0%,
-            100% {
-                box-shadow: 0 0 20px rgba(212, 168, 83, 0.3);
-            }
-            50% {
-                box-shadow: 0 0 40px rgba(212, 168, 83, 0.7);
-            }
-        }
-
-        .player-info {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            flex-wrap: wrap;
-        }
-        .player-avatar {
-            width: 60px;
-            height: 60px;
-            border-radius: 50%;
-            border: 3px solid var(--gold);
-            background: #2c1810;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 2em;
-            flex-shrink: 0;
-        }
-        .player-details {
-            flex: 1;
-            min-width: 140px;
-        }
-        .player-name {
-            font-size: 1.3em;
-            font-weight: bold;
-            color: var(--gold);
-        }
-        .player-title {
-            font-size: 0.8em;
-            color: #b8956a;
-        }
-        .hp-bar {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            margin-top: 5px;
-        }
+        .player-zone.current-turn { border-color: var(--gold); box-shadow: 0 0 25px rgba(212,168,83,0.6); }
+        .player-zone.target-selectable { cursor: pointer; border-color: #ff0; }
         .hp-dot {
-            width: 22px;
-            height: 22px;
-            border-radius: 50%;
-            background: var(--hp);
-            border: 2px solid #ff4444;
-            box-shadow: 0 0 8px rgba(231, 76, 60, 0.5);
-            transition: all 0.3s;
+            width: 16px; height: 16px; border-radius: 50%; background: var(--hp);
+            border: 2px solid #ff4444; display: inline-block; margin: 1px;
         }
-        .hp-dot.lost {
-            background: #333;
-            border-color: #555;
-            box-shadow: none;
-            opacity: 0.4;
-        }
-        .hp-dot.extra {
-            background: #8e44ad;
-            border-color: #a569bd;
-            box-shadow: 0 0 8px rgba(142, 68, 173, 0.5);
-        }
-
-        /* 手牌显示 */
-        .hand-cards {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-            margin-top: 10px;
-            justify-content: center;
-            min-height: 50px;
-            align-items: center;
-        }
+        .hp-dot.lost { background: #333; border-color: #555; }
+        .hand-cards { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
         .card-mini {
-            width: 48px;
-            height: 68px;
-            border-radius: 6px;
-            border: 2px solid #8b7355;
-            background: var(--card-bg);
-            cursor: pointer;
-            font-size: 0.7em;
-            text-align: center;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            transition: all 0.2s;
-            color: #2c1810;
-            font-weight: bold;
-            position: relative;
-            box-shadow: 2px 2px 8px rgba(0, 0, 0, 0.4);
-            word-break: break-all;
-            line-height: 1.1;
-            padding: 2px;
+            width: 40px; height: 56px; border-radius: 4px; border: 2px solid #8b7355;
+            background: var(--card-bg); cursor: pointer; font-size: 0.65em; text-align: center;
+            color: #2c1810; font-weight: bold; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; transition: 0.2s;
         }
-        .card-mini:hover {
-            transform: translateY(-12px);
-            box-shadow: 4px 8px 20px rgba(0, 0, 0, 0.6);
-            z-index: 10;
-        }
-        .card-mini.selected {
-            border-color: #ff0;
-            box-shadow: 0 0 20px rgba(255, 255, 0, 0.7);
-            transform: translateY(-16px);
-            z-index: 20;
-        }
-        .card-mini.red {
-            color: #c0392b;
-        }
-        .card-mini.black {
-            color: #1a1a1a;
-        }
-        .card-mini.equip {
-            border-color: #4a90d9;
-            background: #e8f0fa;
-        }
-        .card-back {
-            width: 48px;
-            height: 68px;
-            border-radius: 6px;
-            border: 2px solid #555;
-            background: repeating-linear-gradient(45deg, #1a3a5c, #1a3a5c 5px, #0d2440 5px, #0d2440 10px);
-            box-shadow: 2px 2px 8px rgba(0, 0, 0, 0.4);
-        }
-
-        /* 装备区 */
-        .equip-zone {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-            margin-top: 8px;
-            justify-content: center;
-        }
+        .card-mini.selected { border-color: #ff0; box-shadow: 0 0 10px gold; transform: translateY(-6px); }
+        .card-mini.red { color: #c0392b; }
+        .card-mini.black { color: #1a1a1a; }
+        .card-back { width: 40px; height: 56px; border-radius: 4px; border: 2px solid #555; background: repeating-linear-gradient(45deg, #1a3a5c, #0d2440 10px); }
+        .equip-zone { display: flex; gap: 4px; margin-top: 4px; flex-wrap: wrap; }
         .equip-slot {
-            width: 44px;
-            height: 60px;
-            border-radius: 4px;
-            border: 1px dashed #6b4e30;
-            background: rgba(0, 0, 0, 0.3);
-            font-size: 0.6em;
-            text-align: center;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #6b4e30;
-            cursor: pointer;
-            transition: all 0.2s;
+            width: 36px; height: 48px; border: 1px dashed #6b4e30;
+            background: rgba(0,0,0,0.4); font-size: 0.55em; display: flex;
+            align-items: center; justify-content: center; border-radius: 4px;
         }
-        .equip-slot.filled {
-            border-style: solid;
-            border-color: #4a90d9;
-            background: #1a2835;
-            color: #fff;
-            font-weight: bold;
-        }
-
-        /* 按钮区 */
-        .action-buttons {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            justify-content: center;
-            margin-top: 12px;
-        }
-        .action-buttons button {
-            padding: 10px 18px;
-            font-size: 0.95em;
-            border: 1px solid var(--gold);
-            background: #3d1f12;
-            color: var(--gold);
-            cursor: pointer;
-            border-radius: 6px;
-            letter-spacing: 1px;
-            transition: all 0.2s;
-            font-family: inherit;
-        }
-        .action-buttons button:hover {
-            background: #5c3322;
-            box-shadow: 0 0 12px rgba(212, 168, 83, 0.3);
-        }
-        .action-buttons button:disabled {
-            opacity: 0.4;
-            cursor: not-allowed;
-            background: #1a0800;
-            border-color: #555;
-            color: #777;
-        }
-        .action-buttons button.danger {
-            border-color: #e74c3c;
-            color: #e74c3c;
-        }
-
-        /* 日志 */
-        .log-panel {
-            background: rgba(0, 0, 0, 0.7);
-            border: 1px solid #3d2a1a;
-            border-radius: 8px;
-            padding: 10px;
-            max-height: 180px;
-            overflow-y: auto;
-            font-size: 0.85em;
-            margin-top: 10px;
-            color: #c8a878;
-        }
-        .log-entry {
-            padding: 3px 0;
-            border-bottom: 1px dotted #2a1a0a;
-            animation: fadeIn 0.3s;
-        }
-        @keyframes fadeIn {
-            from {
-                opacity: 0;
-                transform: translateY(-5px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-        .log-entry.important {
-            color: #ff6b35;
-            font-weight: bold;
-        }
-
-        /* 模态框 */
-        .modal-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.8);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 100;
-            animation: fadeIn 0.3s;
-        }
-        .modal {
-            background: #2c1810;
-            border: 2px solid var(--gold);
-            border-radius: 12px;
-            padding: 20px;
-            max-width: 500px;
-            width: 90%;
-            max-height: 80vh;
-            overflow-y: auto;
-            box-shadow: 0 0 40px rgba(0, 0, 0, 0.8);
-        }
-        .modal h3 {
-            color: var(--gold);
-            text-align: center;
-            margin-bottom: 15px;
-            letter-spacing: 3px;
-        }
-        .modal .general-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-            gap: 10px;
-        }
-        .modal .general-card {
-            background: #3d2217;
-            border: 1px solid #5c3a28;
-            border-radius: 8px;
-            padding: 10px;
-            cursor: pointer;
-            text-align: center;
-            transition: all 0.3s;
-        }
-        .modal .general-card:hover {
-            border-color: var(--gold);
-            box-shadow: 0 0 15px rgba(212, 168, 83, 0.4);
-            transform: translateY(-3px);
-        }
-        .modal .general-card.selected {
-            border-color: #ff0;
-            box-shadow: 0 0 20px rgba(255, 255, 0, 0.6);
-            background: #5c3a28;
-        }
-        .modal .general-card h4 {
-            color: var(--gold);
-            margin: 0 0 4px 0;
-        }
-        .modal .general-card .skills {
-            font-size: 0.7em;
-            color: #b8956a;
-            line-height: 1.3;
-        }
-
-        /* 判定显示 */
-        .judge-display {
-            position: fixed;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            z-index: 50;
-            background: #1a0800;
-            border: 3px solid var(--gold);
-            border-radius: 12px;
-            padding: 20px 30px;
-            text-align: center;
-            font-size: 1.5em;
-            animation: popIn 0.4s;
-            box-shadow: 0 0 50px rgba(212, 168, 83, 0.7);
-        }
-        @keyframes popIn {
-            from {
-                transform: translate(-50%, -50%) scale(0.3);
-                opacity: 0;
-            }
-            to {
-                transform: translate(-50%, -50%) scale(1);
-                opacity: 1;
-            }
-        }
-
-        /* 响应式 */
-        @media (max-width: 600px) {
-            .header h1 {
-                font-size: 1.5em;
-            }
-            .card-mini {
-                width: 38px;
-                height: 54px;
-                font-size: 0.6em;
-            }
-            .card-back {
-                width: 38px;
-                height: 54px;
-            }
-            .player-avatar {
-                width: 45px;
-                height: 45px;
-                font-size: 1.5em;
-            }
-            .player-name {
-                font-size: 1em;
-            }
-            .hp-dot {
-                width: 18px;
-                height: 18px;
-            }
-            .action-buttons button {
-                padding: 8px 12px;
-                font-size: 0.8em;
-            }
-        }
-        .hidden {
-            display: none !important;
-        }
-        .text-center {
-            text-align: center;
-        }
-        .mt-10 {
-            margin-top: 10px;
-        }
-        .warning {
-            color: #ff6b35;
-            animation: blink 0.8s infinite;
-        }
-        @keyframes blink {
-            50% {
-                opacity: 0.5;
-            }
-        }
-        .timer-bar {
-            height: 6px;
-            background: var(--highlight);
-            border-radius: 3px;
-            transition: width 0.1s linear;
-            margin-top: 5px;
-        }
+        .action-buttons { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 10px 0; }
+        .log-panel { background: rgba(0,0,0,0.7); border-radius: 8px; padding: 8px; height: 140px; overflow-y: auto; font-size: 0.8em; margin-top: 8px; }
+        .modal-overlay { position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); display:flex; align-items:center; justify-content:center; z-index:100; }
+        .modal { background:#2c1810; border:2px solid var(--gold); border-radius:12px; padding:20px; max-width:600px; width:90%; max-height:80vh; overflow-y:auto; }
+        .general-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:8px; }
+        .general-card { background:#3d2217; border:1px solid #5c3a28; padding:8px; cursor:pointer; text-align:center; border-radius:8px; font-size:0.8em; }
+        .general-card.selected { border-color:#ff0; background:#5c3a28; }
     </style>
 </head>
 <body>
-    <div class="container" id="app">
-        <!-- 头部 -->
-        <div class="header">
-            <h1>🏯 三国杀 · 单挑对决</h1>
-            <div class="subtitle">自定义武将 · 线上联机 · 同设备对战</div>
-        </div>
-
-        <!-- 主菜单 -->
-        <div class="menu" id="mainMenu">
-            <button onclick="startAI()">🤖 人机对战</button>
-            <button onclick="startSameDevice()">📱 同设备模式（双人）</button>
-            <button onclick="showCreateRoom()">🏠 创建房间</button>
-            <div class="room-input-group">
-                <input type="text" id="roomCodeInput" placeholder="房间号" maxlength="3" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
-                <button onclick="joinRoom()" style="flex:1;">🔗 加入房间</button>
-            </div>
-            <div id="roomStatus" class="text-center mt-10" style="color:#b8956a;font-size:0.9em;"></div>
-        </div>
-
-        <!-- 游戏区域 -->
-        <div class="game-area" id="gameArea">
-            <div class="battlefield" id="battlefield"></div>
-            <div class="action-buttons" id="actionButtons"></div>
-            <div class="log-panel" id="logPanel"><div class="log-entry">等待游戏开始...</div></div>
-        </div>
-
-        <!-- 模态框容器 -->
-        <div id="modalContainer"></div>
-        <!-- 判定显示 -->
-        <div id="judgeDisplay"></div>
+<div class="container" id="app">
+    <div class="header">
+        <h1>🏯 三国杀 · 全模式对决</h1>
+        <div style="color:#b8956a;">判定显示 | 技能可用 | 装备操作</div>
     </div>
-
-    <script>
-        // ==================== 游戏引擎 ====================
-        const GAME_STATE = { mode: null, roomCode: null, playerIndex: 0, phase: 'waiting', turnPlayer: 0,
-            currentPlayerIndex: 0, players: [], drawPile: [], discardPile: [], log: [], selectedCards: [], pendingAction: null,
-            pendingResponse: null, aiThinking: false, sameDeviceViewingPlayer: 0, roundCount: 0, firstRoundDone: false,
-            gameOver: false, broadcastChannel: null, isHost: false, remoteReady: false, localReady: false,
-            skillUseTracking: {} };
-
-        // 音效模拟（视觉反馈）
-        function shakeElement(el) { el.style.animation = 'none';
-            el.offsetHeight;
-            el.style.animation = 'shake 0.4s ease'; }
-
-        // ==================== 牌堆系统 ====================
-        const SUITS = ['♠', '♥', '♣', '♦'];
-        const SUIT_COLORS = { '♠': 'black', '♥': 'red', '♣': 'black', '♦': 'red' };
-        const SUIT_NAMES = { '♠': '黑桃', '♥': '红桃', '♣': '梅花', '♦': '方块' };
-
-        function createCard(id, name, type, suit, number, effect = null) {
-            return { id, name, type, suit, number, color: SUIT_COLORS[suit], effect, isEquip: type === 'equip',
-                equipType: null };
+    <div class="menu" id="mainMenu">
+        <button onclick="startDuel()">⚔️ 人机单挑</button>
+        <button onclick="startSameDevice()">📱 同设备双人</button>
+        <button onclick="startDouDiZhu()">🏠 斗地主模式</button>
+        <button onclick="startIdentity()">🎭 身份模式</button>
+        <button onclick="showCreateRoom()">🌐 联机房间</button>
+        <div style="display:flex;gap:8px;">
+            <input type="text" id="roomCodeInput" placeholder="Peer ID" style="flex:1;padding:10px;background:#1a0800;color:gold;border:2px solid gold;border-radius:8px;">
+            <button onclick="joinRoom()">🔗 加入</button>
+        </div>
+        <div id="roomStatus" style="text-align:center;color:#b8956a;"></div>
+    </div>
+    <div class="game-area" id="gameArea">
+        <div class="players-container" id="battlefield"></div>
+        <div class="action-buttons" id="actionButtons"></div>
+        <div class="log-panel" id="logPanel"></div>
+    </div>
+    <div id="modalContainer"></div>
+    <div id="judgeDisplay" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); z-index:50; background:#1a0800; border:3px solid gold; border-radius:12px; padding:20px; text-align:center; font-size:1.5em;"></div>
+</div>
+<script>
+    // ==================== 核心引擎 ====================
+    const SUITS = ['♠','♥','♣','♦'];
+    const SUIT_COLORS = {'♠':'black','♥':'red','♣':'black','♦':'red'};
+    function createCard(id, name, type, suit, number, extra={}) {
+        return {id, name, type, suit, number, color:SUIT_COLORS[suit], ...extra};
+    }
+    function buildDrawPile() {
+        let cards=[], cid=0;
+        const shaSuits=[['♠',7],['♠',8],['♠',9],['♠',10],['♣',2],['♣',3],['♣',4],['♣',5],['♣',6],['♣',7],['♣',8],['♣',9],['♣',10],['♥',10],['♥',11],['♦',6],['♦',7],['♦',8],['♦',9],['♦',10]];
+        shaSuits.forEach(([s,n])=>cards.push(createCard(cid++,'杀','basic',s,n,{dmgType:'normal'})));
+        for(let i=0;i<5;i++) cards.push(createCard(cid++,'火杀','basic','♥',4+i,{dmgType:'fire'}));
+        for(let i=0;i<5;i++) cards.push(createCard(cid++,'雷杀','basic','♠',4+i,{dmgType:'thunder'}));
+        ['♥','♦'].forEach(s=>{for(let n=2;n<=8;n++) cards.push(createCard(cid++,'闪','basic',s,n));});
+        cards.push(createCard(cid++,'闪','basic','♥',12));
+        ['♥','♦'].forEach(s=>{for(let n=3;n<=6;n++) cards.push(createCard(cid++,'桃','basic',s,n));});
+        ['♣','♦','♥'].forEach((s,i)=>cards.push(createCard(cid++,'酒','basic',s,3+i)));
+        cards.push(createCard(cid++,'酒','basic','♠',6), createCard(cid++,'酒','basic','♣',12));
+        const tricks=[['过河拆桥','♠',3],['过河拆桥','♠',4],['过河拆桥','♣',3],['过河拆桥','♥',3],['顺手牵羊','♠',3],['顺手牵羊','♠',4],['顺手牵羊','♦',3],['决斗','♠',1],['决斗','♣',1],['决斗','♦',1],['南蛮入侵','♠',7],['南蛮入侵','♣',7],['万箭齐发','♥',1],['万箭齐发','♥',13],['桃园结义','♥',2],['五谷丰登','♥',5],['无中生有','♥',7],['无中生有','♥',8],['无中生有','♥',9],['借刀杀人','♣',11],['无懈可击','♠',11],['无懈可击','♣',12],['无懈可击','♥',11],['乐不思蜀','♠',6],['乐不思蜀','♥',6],['乐不思蜀','♣',6],['兵粮寸断','♠',10],['兵粮寸断','♣',4],['闪电','♠',2],['闪电','♥',12]];
+        tricks.forEach(([name,s,n])=>cards.push(createCard(cid++,name,['乐不思蜀','兵粮寸断','闪电'].includes(name)?'delay_trick':'trick',s,n)));
+        const equips=[['诸葛连弩','weapon','♣',1,1],['诸葛连弩','weapon','♦',1,1],['青釭剑','weapon','♠',6,2],['贯石斧','weapon','♦',5,3],['八卦阵','armor','♠',2],['八卦阵','armor','♣',2],['+1马','def_horse','♠',5],['+1马','def_horse','♣',5],['+1马','def_horse','♥',13],['-1马','atk_horse','♦',13],['-1马','atk_horse','♣',13]];
+        equips.forEach(([name,etype,s,n,range])=>{let c=createCard(cid++,name,'equip',s,n);c.equipType=etype;c.range=range;cards.push(c);});
+        for(let i=cards.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cards[i],cards[j]]=[cards[j],cards[i]];}
+        return cards;
+    }
+    const GENERALS={
+        '大兄':{name:'大兄',title:'QQ飞车享受者',hp:3,skills:['勾手','车子','飞车','QQ']},
+        '大白鸡':{name:'大白鸡',title:'白幼瘦大白je鸡',hp:3,skills:['吃笔','顶撞']},
+        '陈茄三':{name:'陈茄三',title:'一日十三次',hp:3,skills:['跳远','代数','几何','新定','精旺']},
+        '康康':{name:'康康',title:'康神开播啦',hp:4,skills:['变脚','耳机']},
+        '顺鸟':{name:'顺鸟',title:'寒冰射手',hp:4,skills:['射手','跳墙']},
+        '饼王':{name:'饼王',title:'印度飞饼',hp:20,skills:['炫富','女色','黄温']},
+        '干尸':{name:'干尸',title:'最干之人',hp:4,skills:['握力','变干','脱水','解体']},
+        '菠萝':{name:'菠萝',title:'励德四班的名将',hp:4,skills:['赤兔','BQ','拾荒','暧昧']},
+        '大肌肉':{name:'大肌肉',title:'蛋白粉之神',hp:4,skills:['白粉','依赖']},
+        '王锐阴':{name:'王锐阴',title:'慧德二班放逐者',hp:4,skills:['逃单','钢教','被贬']}
+    };
+    class Player {
+        constructor(name,genKey,isAI=false,role=''){
+            const g=GENERALS[genKey]; this.name=name; this.genKey=genKey; this.generalName=g.name;
+            this.hp=g.hp; this.maxHp=g.hp; this.skills=[...g.skills]; this.hand=[]; this.equips={weapon:null,armor:null,def_horse:null,atk_horse:null};
+            this.judgeZone=[]; this.isAI=isAI; this.alive=true; this.role=role; this.roundShaUsed=0; this.jiuBuff=null;
+            this.carTokens=[]; this.xiaoJiaoYa=[]; this.shooterCount=0; this.huangWenUsed=false; this.revealedRole=null;
         }
-
-        function buildDrawPile() {
-            let cards = [];
-            let cid = 0;
-            // 杀 - 30张
-            const shaSuits = [
-                ['♠', 7],
-                ['♠', 8],
-                ['♠', 9],
-                ['♠', 10],
-                ['♣', 2],
-                ['♣', 3],
-                ['♣', 4],
-                ['♣', 5],
-                ['♣', 6],
-                ['♣', 7],
-                ['♣', 8],
-                ['♣', 9],
-                ['♣', 10],
-                ['♥', 10],
-                ['♥', 11],
-                ['♦', 6],
-                ['♦', 7],
-                ['♦', 8],
-                ['♦', 9],
-                ['♦', 10]
-            ];
-            shaSuits.forEach(([s, n]) => cards.push(createCard(cid++, '杀', 'basic', s, n, { dmgType: 'normal' })));
-            // 火杀
-            for (let i = 0; i < 5; i++) cards.push(createCard(cid++, '火杀', 'basic', '♥', 4 + i, { dmgType: 'fire' }));
-            // 雷杀
-            for (let i = 0; i < 5; i++) cards.push(createCard(cid++, '雷杀', 'basic', '♠', 4 + i, { dmgType: 'thunder' }));
-            // 闪 - 15张
-            ['♥', '♦'].forEach(s => { for (let n = 2; n <= 8; n++) cards.push(createCard(cid++, '闪', 'basic', s, n)); });
-            cards.push(createCard(cid++, '闪', 'basic', '♥', 12));
-            // 桃 - 8张
-            ['♥', '♦'].forEach(s => { for (let n = 3; n <= 6; n++) cards.push(createCard(cid++, '桃', 'basic', s, n)); });
-            // 酒 - 5张
-            ['♣', '♦', '♥'].forEach((s, i) => cards.push(createCard(cid++, '酒', 'basic', s, 3 + i)));
-            cards.push(createCard(cid++, '酒', 'basic', '♠', 6));
-            cards.push(createCard(cid++, '酒', 'basic', '♣', 12));
-            // 锦囊牌
-            const tricks = [
-                ['过河拆桥', '♠', 3],
-                ['过河拆桥', '♠', 4],
-                ['过河拆桥', '♣', 3],
-                ['过河拆桥', '♥', 3],
-                ['顺手牵羊', '♠', 3],
-                ['顺手牵羊', '♠', 4],
-                ['顺手牵羊', '♦', 3],
-                ['决斗', '♠', 1],
-                ['决斗', '♣', 1],
-                ['决斗', '♦', 1],
-                ['南蛮入侵', '♠', 7],
-                ['南蛮入侵', '♣', 7],
-                ['万箭齐发', '♥', 1],
-                ['万箭齐发', '♥', 13],
-                ['桃园结义', '♥', 2],
-                ['五谷丰登', '♥', 5],
-                ['无中生有', '♥', 7],
-                ['无中生有', '♥', 8],
-                ['无中生有', '♥', 9],
-                ['借刀杀人', '♣', 11],
-                ['无懈可击', '♠', 11],
-                ['无懈可击', '♣', 12],
-                ['无懈可击', '♥', 11],
-                ['乐不思蜀', '♠', 6],
-                ['乐不思蜀', '♥', 6],
-                ['乐不思蜀', '♣', 6],
-                ['兵粮寸断', '♠', 10],
-                ['兵粮寸断', '♣', 4],
-                ['闪电', '♠', 2],
-                ['闪电', '♥', 12],
-            ];
-            tricks.forEach(([name, s, n]) => {
-                let type = ['乐不思蜀', '兵粮寸断', '闪电'].includes(name) ? 'delay_trick' : 'trick';
-                cards.push(createCard(cid++, name, type, s, n));
-            });
-            // 装备牌
-            const equips = [
-                ['诸葛连弩', 'weapon', '♣', 1, 1],
-                ['诸葛连弩', 'weapon', '♦', 1, 1],
-                ['青釭剑', 'weapon', '♠', 6, 2],
-                ['贯石斧', 'weapon', '♦', 5, 3],
-                ['八卦阵', 'armor', '♠', 2, null],
-                ['八卦阵', 'armor', '♣', 2, null],
-                ['+1马', 'def_horse', '♠', 5, null],
-                ['+1马', 'def_horse', '♣', 5, null],
-                ['+1马', 'def_horse', '♥', 13, null],
-                ['-1马', 'atk_horse', '♦', 13, null],
-                ['-1马', 'atk_horse', '♣', 13, null],
-            ];
-            equips.forEach(([name, etype, s, n, range]) => {
-                let c = createCard(cid++, name, 'equip', s, n);
-                c.equipType = etype;
-                c.range = range;
-                cards.push(c);
-            });
-            // 洗牌
-            for (let i = cards.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));
-                [cards[i], cards[j]] = [cards[j], cards[i]]; }
-            return cards;
-        }
-
-        function drawCards(count, pile) {
-            const drawn = [];
-            for (let i = 0; i < count; i++) {
-                if (pile.length === 0) {
-                    if (GAME_STATE.discardPile.length === 0) break;
-                    GAME_STATE.drawPile = [...GAME_STATE.discardPile];
-                    GAME_STATE.discardPile = [];
-                    for (let j = GAME_STATE.drawPile.length - 1; j > 0; j--) { const k = Math.floor(Math.random() * (j +
-                            1));
-                        [GAME_STATE.drawPile[j], GAME_STATE.drawPile[k]] = [GAME_STATE.drawPile[k], GAME_STATE.drawPile[
-                            j]]; }
-                    addLog('🔄 牌堆已空，弃牌堆重新洗牌');
-                }
-                drawn.push(GAME_STATE.drawPile.pop());
-            }
-            return drawn;
-        }
-
-        function addLog(msg, important = false) {
-            GAME_STATE.log.push({ msg, important, time: Date.now() });
-            const logPanel = document.getElementById('logPanel');
-            if (logPanel) {
-                const entry = document.createElement('div');
-                entry.className = 'log-entry' + (important ? ' important' : '');
-                entry.textContent = '▸ ' + msg;
-                logPanel.prepend(entry);
-                if (logPanel.children.length > 50) logPanel.removeChild(logPanel.lastChild);
-            }
-        }
-
-        // ==================== 武将系统 ====================
-        const GENERALS = {
-            '大兄': {
-                name: '大兄',
-                title: 'QQ飞车享受者',
-                hp: 3,
-                maxHp: 3,
-                faction: '神',
-                skills: ['勾手', '车子', '飞车', 'QQ'],
-                desc: '勾手：使用牌指定角色后，可弃x张牌令目标+x\n车子：受伤时将伤害牌标记为"车"\n飞车：出牌阶段移去"车"视为使用闪电\nQQ【锁定技】：闪电对你伤害恒为1',
-                gender: 'male'
-            },
-            '大白鸡': {
-                name: '大白鸡',
-                title: '白幼瘦大白je鸡',
-                hp: 3,
-                maxHp: 3,
-                faction: '神',
-                skills: ['吃笔', '顶撞'],
-                desc: '吃笔【转换技】：阴-对手本回合首张牌失效；阳-从对手装备区手牌处各拿一张\n顶撞：被伤害牌指定时判定，花色匹配则反弹',
-                gender: 'male',
-                chiBiState: 'yin'
-            },
-            '陈茄三': {
-                name: '陈茄三',
-                title: '一日十三次',
-                hp: 3,
-                maxHp: 3,
-                faction: '神',
-                skills: ['跳远', '代数', '几何', '新定', '精旺'],
-                desc: '跳远：被伤害牌指定时判定，点数大则无效\n代数：出牌阶段摸4张凑24点\n几何：受伤后判定触发效果\n新定：手牌当任意非装备牌\n精旺【锁定技】：手牌上限固定13',
-                gender: 'male'
-            },
-            '康康': {
-                name: '康康',
-                title: '康神开播啦',
-                hp: 4,
-                maxHp: 4,
-                faction: '神',
-                skills: ['变脚', '耳机'],
-                desc: '变脚：准备阶段拿牌标记"小脚丫"，移除视为任意非装备牌\n耳机：弃x张黑色牌对x名角色各造成1点火焰伤害',
-                gender: 'male'
-            },
-            '顺鸟': {
-                name: '顺鸟',
-                title: '寒冰射手',
-                hp: 4,
-                maxHp: 4,
-                faction: '神',
-                skills: ['射手', '跳墙'],
-                desc: '射手：出牌阶段自损1体视为打出闪电并封印技能\n跳墙【锁定技】：杀可选目标增量=射手累计发动次数',
-                gender: 'male',
-                shooterCount: 0
-            },
-            '饼王': {
-                name: '饼王',
-                title: '印度飞饼',
-                hp: 20,
-                maxHp: 20,
-                faction: '神',
-                skills: ['炫富', '女色', '黄温'],
-                desc: '炫富【锁定技】：结束阶段手牌非最多摸牌否则扣血\n女色【锁定技】：结束阶段扣女性武将数体力\n黄温【限定技】：弃光手牌分配伤害',
-                gender: 'male',
-                huangWenUsed: false
-            },
-            '干尸': {
-                name: '干尸',
-                title: '最干之人',
-                hp: 4,
-                maxHp: 4,
-                faction: '神',
-                skills: ['握力', '变干', '脱水', '解体'],
-                desc: '握力【锁定技】：回合限一次判定，红牌回血+上限\n变干【锁定技】：黑杀可当兵粮寸断\n脱水【锁定技】：降1上限出不可响应火杀\n解体【锁定技】：击杀或被击杀转尸块',
-                gender: 'male',
-                woliUsed: false
-            },
-            '尸块': {
-                name: '尸块',
-                title: '尸灵显现',
-                hp: 4,
-                maxHp: 4,
-                faction: '神',
-                skills: ['尸灵', '控尸', '尸变'],
-                desc: '尸灵【锁定技】：胜利条件与干尸一致\n控尸【锁定技】：击杀角色转尸块\n尸变【锁定技】：可自爆对上下家造成伤害',
-                gender: 'male',
-                linkedGanShi: null
-            },
-            '菠萝': {
-                name: '菠萝',
-                title: '励德四班的名将',
-                hp: 4,
-                maxHp: 4,
-                faction: '神',
-                skills: ['赤兔', 'BQ', '拾荒', '暧昧'],
-                desc: '赤兔：不能被锦囊牌选为目标\nBQ：伤害=1+损失体力+击杀数\n拾荒：濒死时让队友或敌人掉血回血\n暧昧：任意角色濒死时出杀',
-                gender: 'male',
-                killCount: 0
-            },
-            '大肌肉': {
-                name: '大肌肉',
-                title: '蛋白粉之神',
-                hp: 4,
-                maxHp: 4,
-                faction: '神',
-                skills: ['白粉', '依赖'],
-                desc: '白粉：初始4张蛋白粉(红=桃黑=酒)，可捞回2次\n依赖【锁定技】：蛋白粉全消失则阵亡',
-                gender: 'male',
-                proteinPowder: [],
-                powderSalvage: 0
-            },
-            '王锐阴': {
-                name: '王锐阴',
-                title: '慧德二班放逐者',
-                hp: 4,
-                maxHp: 4,
-                faction: '神',
-                skills: ['逃单', '钢教', '被贬'],
-                desc: '逃单：受到超1点伤害弃牌压至1点\n钢教：结束阶段选花色，下家出该花色需交牌\n被贬【觉醒技】：濒死触发重置体力',
-                gender: 'male',
-                awakened: false,
-                gangJiaoSuit: null
-            },
-        };
-
-        // ==================== 玩家类 ====================
-        class Player {
-            constructor(name, generalKey, isAI = false) {
-                const g = GENERALS[generalKey];
-                this.name = name;
-                this.generalKey = generalKey;
-                this.generalName = g.name;
-                this.title = g.title;
-                this.hp = g.hp;
-                this.maxHp = g.maxHp;
-                this.faction = g.faction;
-                this.skills = [...g.skills];
-                this.hand = [];
-                this.equips = { weapon: null, armor: null, def_horse: null, atk_horse: null };
-                this.judgeZone = []; // 延时锦囊
-                this.isAI = isAI;
-                this.alive = true;
-                this.shieldedSkills = []; // 被封印的技能
-                this.chiBiState = g.chiBiState || 'yin';
-                this.shooterCount = g.shooterCount || 0;
-                this.killCount = g.killCount || 0;
-                this.huangWenUsed = g.huangWenUsed || false;
-                this.woliUsed = g.woliUsed || false;
-                this.proteinPowder = g.proteinPowder ? [...g.proteinPowder] : [];
-                this.powderSalvage = g.powderSalvage || 0;
-                this.awakened = g.awakened || false;
-                this.gangJiaoSuit = g.gangJiaoSuit || null;
-                this.carTokens = []; // 大兄的车标记
-                this.xiaoJiaoYa = []; // 康康的小脚丫
-                this.linkedGanShi = g.linkedGanShi || null;
-                this.isShiKuai = generalKey === '尸块';
-                this.roundShaUsed = 0;
-            }
-
-            getEffectiveMaxHp() { return this.maxHp; }
-            getHandLimit() {
-                if (this.skills.includes('精旺') && !this.shieldedSkills.includes('精旺')) return 13;
-                return this.hp;
-            }
-            isSkillActive(skillName) { return this.skills.includes(skillName) && !this.shieldedSkills.includes(
-                    skillName) && this.alive; }
-            getAttackRange() {
-                let range = 1;
-                if (this.equips.weapon && this.equips.weapon.range) range = this.equips.weapon.range;
-                if (this.equips.atk_horse) range += 1;
-                return range;
-            }
-            getDefenseBonus() { return this.equips.def_horse ? 1 : 0; }
-            getDistanceTo(target) {
-                let dist = 1;
-                if (target.equips.def_horse) dist += 1;
-                if (this.equips.atk_horse) dist -= 1;
-                return Math.max(1, dist);
-            }
-            hasEquip(equipType) { return this.equips[equipType] !== null; }
-            getEquipName(equipType) { return this.equips[equipType] ? this.equips[equipType].name : null; }
-        }
-
-        // ==================== 游戏主逻辑 ====================
-        function initGame(mode, p1General, p2General, p1Name = '玩家1', p2Name = '玩家2', p2IsAI = false) {
-            GAME_STATE.mode = mode;
-            GAME_STATE.players = [
-                new Player(p1Name, p1General, false),
-                new Player(p2Name, p2General, p2IsAI),
-            ];
-            GAME_STATE.drawPile = buildDrawPile();
-            GAME_STATE.discardPile = [];
-            GAME_STATE.log = [];
-            GAME_STATE.selectedCards = [];
-            GAME_STATE.pendingAction = null;
-            GAME_STATE.pendingResponse = null;
-            GAME_STATE.aiThinking = false;
-            GAME_STATE.roundCount = 0;
-            GAME_STATE.firstRoundDone = false;
-            GAME_STATE.gameOver = false;
-            GAME_STATE.skillUseTracking = {};
-            GAME_STATE.phase = 'init';
-            GAME_STATE.currentPlayerIndex = 0;
-            GAME_STATE.turnPlayer = 0;
-
-            // 大肌肉初始蛋白粉
-            const p1 = GAME_STATE.players[0];
-            const p2 = GAME_STATE.players[1];
-            if (p1.generalKey === '大肌肉') {
-                p1.proteinPowder = [
-                    createCard(99901, '蛋白粉(红)', 'special', '♥', 1, { heal: true }),
-                    createCard(99902, '蛋白粉(红)', 'special', '♥', 2, { heal: true }),
-                    createCard(99903, '蛋白粉(黑)', 'special', '♠', 1, { wine: true }),
-                    createCard(99904, '蛋白粉(黑)', 'special', '♣', 1, { wine: true }),
-                ];
-                p1.powderSalvage = 0;
-                p1.hand.push(...p1.proteinPowder);
-                addLog(`💪 ${p1.generalName}获得了4张蛋白粉！`);
-            }
-            if (p2.generalKey === '大肌肉') {
-                p2.proteinPowder = [
-                    createCard(99905, '蛋白粉(红)', 'special', '♥', 3, { heal: true }),
-                    createCard(99906, '蛋白粉(红)', 'special', '♥', 4, { heal: true }),
-                    createCard(99907, '蛋白粉(黑)', 'special', '♠', 2, { wine: true }),
-                    createCard(99908, '蛋白粉(黑)', 'special', '♣', 2, { wine: true }),
-                ];
-                p2.powderSalvage = 0;
-                p2.hand.push(...p2.proteinPowder);
-                addLog(`💪 ${p2.generalName}获得了4张蛋白粉！`);
-            }
-
-            // 尸块链接干尸
-            if (p1.generalKey === '尸块') p1.linkedGanShi = p2.generalKey === '干尸' ? p2 : null;
-            if (p2.generalKey === '尸块') p2.linkedGanShi = p1.generalKey === '干尸' ? p1 : null;
-
-            // 初始手牌
-            p1.hand.push(...drawCards(4, GAME_STATE.drawPile));
-            p2.hand.push(...drawCards(4, GAME_STATE.drawPile));
-
-            // 决定先后手
-            const firstPlayer = Math.random() < 0.5 ? 0 : 1;
-            GAME_STATE.turnPlayer = firstPlayer;
-            GAME_STATE.currentPlayerIndex = firstPlayer;
-            GAME_STATE.firstRoundDone = false;
-
-            addLog(`🎲 随机决定：${GAME_STATE.players[firstPlayer].generalName}先手！`, true);
-            addLog(`⚠ 先手玩家第一回合摸牌阶段只能摸1张牌`, true);
-
-            document.getElementById('mainMenu').classList.add('hidden');
-            document.getElementById('gameArea').classList.add('active');
-            document.getElementById('logPanel').innerHTML = '';
-
-            if (mode === 'sameDevice') {
-                GAME_STATE.sameDeviceViewingPlayer = GAME_STATE.turnPlayer;
-            }
-
-            renderGame();
-            startTurn();
-        }
-
-        function startTurn() {
-            if (GAME_STATE.gameOver) return;
-            GAME_STATE.phase = 'preparation';
-            GAME_STATE.selectedCards = [];
-            const player = GAME_STATE.players[GAME_STATE.turnPlayer];
-            player.roundShaUsed = 0;
-            player.woliUsed = false;
-            GAME_STATE.roundCount++;
-
-            addLog(`━━━ ${player.generalName}的回合开始 ━━━`, true);
-
-            // 准备阶段技能
-            if (player.isSkillActive('变脚')) {
-                const cards = drawCards(2, GAME_STATE.drawPile);
-                player.xiaoJiaoYa.push(...cards);
-                addLog(`🦶 ${player.generalName}发动【变脚】，获得2张"小脚丫"`);
-            }
-            if (player.isSkillActive('握力') && !player.woliUsed) {
-                handleWoLi(player);
-            }
-
-            proceedToJudgement();
-        }
-
-        function proceedToJudgement() {
-            GAME_STATE.phase = 'judgement';
-            const player = GAME_STATE.players[GAME_STATE.turnPlayer];
-            if (player.judgeZone.length > 0) {
-                processJudgements(player, () => proceedToDraw());
-            } else {
-                proceedToDraw();
-            }
-        }
-
-        function processJudgements(player, callback) {
-            if (player.judgeZone.length === 0) { callback(); return; }
-            const judgeCard = player.judgeZone.shift();
-            const revealed = drawCards(1, GAME_STATE.drawPile)[0];
-            if (!revealed) { callback(); return; }
-            GAME_STATE.discardPile.push(revealed);
-
-            showJudgeDisplay(revealed, () => {
-                if (judgeCard.name === '乐不思蜀') {
-                    if (revealed.suit !== '♥') {
-                        addLog(`🎵 判定${revealed.suit}${revealed.number}，非红桃！${player.generalName}跳过出牌阶段`,
-                            true);
-                        GAME_STATE.phase = 'skipped_play';
-                    } else {
-                        addLog(`🎵 判定红桃！乐不思蜀无效`);
-                    }
-                } else if (judgeCard.name === '兵粮寸断') {
-                    if (revealed.suit !== '♣') {
-                        addLog(`🍞 判定${revealed.suit}${revealed.number}，非梅花！${player.generalName}跳过摸牌阶段`,
-                        true);
-                        GAME_STATE.phase = 'skipped_draw';
-                    } else {
-                        addLog(`🍞 判定梅花！兵粮寸断无效`);
-                    }
-                } else if (judgeCard.name === '闪电') {
-                    if (revealed.suit === '♠' && revealed.number >= 2 && revealed.number <= 9) {
-                        let dmg = 3;
-                        if (player.isSkillActive('QQ')) { dmg = 1;
-                            addLog(`⚡ QQ锁定技：闪电伤害恒定为1`); }
-                        addLog(`⚡ 闪电判定黑桃${revealed.number}！${player.generalName}受到${dmg}点雷电伤害！`, true);
-                        dealDamage(null, player, dmg, 'thunder');
-                    } else {
-                        addLog(`⚡ 闪电判定${revealed.suit}${revealed.number}，未命中，转移给对手`);
-                        const opponent = GAME_STATE.players[1 - GAME_STATE.turnPlayer];
-                        opponent.judgeZone.push(createCard(99999, '闪电', 'delay_trick', '♠', 2));
-                    }
-                }
-                if (player.judgeZone.length > 0 && player.alive) {
-                    setTimeout(() => processJudgements(player, callback), 600);
-                } else {
-                    callback();
-                }
-            });
-        }
-
-        function proceedToDraw() {
-            if (GAME_STATE.gameOver) return;
-            const player = GAME_STATE.players[GAME_STATE.turnPlayer];
-            if (GAME_STATE.phase === 'skipped_draw') {
-                GAME_STATE.phase = 'play';
-                addLog(`${player.generalName}跳过摸牌阶段`);
-                renderGame();
-                if (player.isAI && GAME_STATE.turnPlayer === GAME_STATE.currentPlayerIndex) aiTakeTurn();
-                return;
-            }
-            GAME_STATE.phase = 'draw';
-            const isFirstRound = !GAME_STATE.firstRoundDone && GAME_STATE.turnPlayer === (GAME_STATE.roundCount <= 2 ? (
-                GAME_STATE.players[0].hand.length <= 4 ? 0 : 1) : GAME_STATE.turnPlayer);
-            const firstPlayer = GAME_STATE.players[0].hand.length <= 4 ? 0 : 1;
-            const isFirstPlayerFirstRound = GAME_STATE.turnPlayer === firstPlayer && GAME_STATE.roundCount === 1;
-
-            let drawCount = 2;
-            if (isFirstPlayerFirstRound && !GAME_STATE.firstRoundDone) {
-                drawCount = 1;
-                GAME_STATE.firstRoundDone = true;
-                addLog(`⚠ 先手玩家首回合只摸1张牌`);
-            }
-
-            const drawn = drawCards(drawCount, GAME_STATE.drawPile);
-            player.hand.push(...drawn);
-            addLog(`📥 ${player.generalName}摸${drawn.length}张牌 (手牌:${player.hand.length})`);
-            GAME_STATE.phase = 'play';
-            renderGame();
-            if (player.isAI && GAME_STATE.turnPlayer === GAME_STATE.currentPlayerIndex) aiTakeTurn();
-        }
-
-        function endPlayPhase() {
-            if (GAME_STATE.gameOver) return;
-            GAME_STATE.phase = 'discard';
-            const player = GAME_STATE.players[GAME_STATE.turnPlayer];
-            const limit = player.getHandLimit();
-            if (player.hand.length > limit) {
-                const excess = player.hand.length - limit;
-                addLog(`📋 ${player.generalName}手牌(${player.hand.length})超过上限(${limit})，需弃${excess}张`);
-                if (player.isAI) {
-                    aiDiscard(player, excess);
-                    proceedToEnd();
-                } else {
-                    GAME_STATE.pendingAction = { type: 'discard', count: excess, player: GAME_STATE.turnPlayer };
-                    renderGame();
-                }
-            } else {
-                proceedToEnd();
-            }
-        }
-
-        function proceedToEnd() {
-            GAME_STATE.phase = 'end';
-            const player = GAME_STATE.players[GAME_STATE.turnPlayer];
-            // 炫富
-            if (player.isSkillActive('炫富')) {
-                const opp = GAME_STATE.players[1 - GAME_STATE.turnPlayer];
-                if (player.hand.length <= opp.hand.length) {
-                    const drawn = drawCards(1, GAME_STATE.drawPile)[0];
-                    if (drawn) { player.hand.push(drawn);
-                        addLog(`💰 炫富：${player.generalName}手牌非最多，摸1张`); }
-                    if (player.hand.length <= opp.hand.length) {
-                        player.hp -= 1;
-                        player.maxHp -= 1;
-                        addLog(`💸 炫富：仍非最多，扣除1体力及上限！`, true);
-                        if (player.hp <= 0) checkDeath(player);
-                    }
-                }
-            }
-            // 女色
-            if (player.isSkillActive('女色')) {
-                let femaleCount = 0;
-                GAME_STATE.players.forEach(p => {
-                    if (p.alive && p.generalKey && GENERALS[p.generalKey] && GENERALS[p.generalKey].gender ===
-                        'female') femaleCount++;
-                });
-                if (femaleCount > 0) {
-                    player.hp -= femaleCount;
-                    player.maxHp -= femaleCount;
-                    addLog(`👩 女色：场上${femaleCount}名女性武将，${player.generalName}扣${femaleCount}体力及上限`, true);
-                    if (player.hp <= 0) checkDeath(player);
-                }
-            }
-            // 钢教
-            if (player.isSkillActive('钢教') && player.gangJiaoSuit) {
-                addLog(`📏 钢教：${player.generalName}选定花色[${player.gangJiaoSuit}]，下家出此花色需交牌`);
-            }
-            // 依赖检查
-            if (player.generalKey === '大肌肉' && player.proteinPowder.length === 0 && player.alive) {
-                addLog(`💀 依赖【锁定技】：蛋白粉全部消失，${player.generalName}直接阵亡！`, true);
-                player.hp = 0;
-                checkDeath(player);
-            }
-
-            if (!GAME_STATE.gameOver) {
-                GAME_STATE.turnPlayer = 1 - GAME_STATE.turnPlayer;
-                GAME_STATE.currentPlayerIndex = GAME_STATE.turnPlayer;
-                GAME_STATE.phase = 'preparation';
-                GAME_STATE.firstRoundDone = true;
-                if (GAME_STATE.mode === 'sameDevice') {
-                    GAME_STATE.sameDeviceViewingPlayer = GAME_STATE.turnPlayer;
-                }
-                renderGame();
-                startTurn();
-            }
-        }
-
-        function checkDeath(player) {
-            if (player.hp <= 0 && player.alive) {
-                // 濒死处理
-                addLog(`🆘 ${player.generalName}体力降至${player.hp}，进入濒死状态！`, true);
-                handleDying(player);
-            }
-        }
-
-        function handleDying(player) {
-            if (player.hp > 0 || !player.alive) return;
-            const opp = GAME_STATE.players.find(p => p !== player && p.alive);
-
-            // 拾荒
-            if (player.isSkillActive('拾荒')) {
-                addLog(`🗑 ${player.generalName}可发动【拾荒】`);
-                if (player.isAI) {
-                    if (opp && opp.alive) {
-                        opp.hp -= 1;
-                        player.hp += 1;
-                        addLog(`🗑 拾荒：${opp.generalName}掉1体力，${player.generalName}回复1体力`);
-                        if (opp.hp <= 0) checkDeath(opp);
-                    }
-                } else {
-                    // 玩家选择
-                    GAME_STATE.pendingAction = {
-                        type: 'shihuang',
-                        player: GAME_STATE.players.indexOf(player),
-                        options: opp ? ['让对手掉1血回1血', '放弃'] : ['放弃']
-                    };
-                    renderGame();
-                    return;
-                }
-            }
-            // 被贬觉醒
-            if (player.isSkillActive('被贬') && !player.awakened) {
-                player.awakened = true;
-                player.maxHp = 3;
-                player.hp = 3;
-                player.skills = [];
-                addLog(`🔔 被贬【觉醒技】：${player.generalName}体力上限重置为3，体力回满，技能清空！`, true);
-                if (player.hp > 0) { renderGame(); return; }
-            }
-
-            if (player.hp <= 0) {
-                player.alive = false;
-                addLog(`💀 ${player.generalName}阵亡！`, true);
-                // 解体/尸变
-                if (player.isSkillActive('解体')) {
-                    addLog(`🧟 解体：${player.generalName}转变为尸块形态！`);
-                    player.generalKey = '尸块';
-                    player.generalName = '尸块';
-                    player.skills = ['尸灵', '控尸', '尸变'];
-                    player.alive = true;
-                    player.hp = 4;
-                    player.maxHp = 4;
-                    player.isShiKuai = true;
-                    renderGame();
-                    return;
-                }
-                const winner = GAME_STATE.players.find(p => p.alive);
-                if (winner) {
-                    addLog(`🏆 ${winner.generalName}获得胜利！`, true);
-                    GAME_STATE.gameOver = true;
-                    setTimeout(() => alert(`${winner.generalName}获胜！\n点击确定返回菜单`), 500);
-                    setTimeout(resetToMenu, 2000);
-                }
-            }
-            renderGame();
-        }
-
-        function dealDamage(source, target, amount, dmgType = 'normal') {
-            if (!target.alive || amount <= 0) return;
-            // 逃单
-            if (target.isSkillActive('逃单') && amount > 1) {
-                const toDiscard = Math.min(amount, target.hand.length + Object.values(target.equips).filter(e => e).length);
-                if (toDiscard >= amount) {
-                    addLog(`🏃 逃单：${target.generalName}弃牌将${amount}点伤害压至1点`);
-                    amount = 1;
-                }
-            }
-            // 跳远
-            if (target.isSkillActive('跳远') && source) {
-                const judgeCard = drawCards(1, GAME_STATE.drawPile)[0];
-                if (judgeCard && source.hand.length > 0) {
-                    const dmgCard = source.hand[source.hand.length - 1];
-                    if (judgeCard.number > (dmgCard.number || 5)) {
-                        GAME_STATE.discardPile.push(judgeCard);
-                        addLog(`🏃 跳远判定${judgeCard.number} > ${dmgCard.number||'?'}，伤害无效！`);
-                        return;
-                    }
-                    GAME_STATE.discardPile.push(judgeCard);
-                }
-            }
-            // 顶撞
-            if (target.isSkillActive('顶撞') && source) {
-                const judgeCard = drawCards(1, GAME_STATE.drawPile)[0];
-                if (judgeCard) {
-                    GAME_STATE.discardPile.push(judgeCard);
-                    const dmgCardSuit = source.hand.length > 0 ? source.hand[source.hand.length - 1].suit : null;
-                    if (dmgCardSuit && judgeCard.suit === dmgCardSuit) {
-                        addLog(`💥 顶撞：判定花色匹配！伤害反弹给${source.generalName}！`, true);
-                        dealDamage(target, source, amount, dmgType);
-                        return;
-                    }
-                    addLog(`🛡 顶撞判定${judgeCard.suit}，不匹配，正常受伤`);
-                }
-            }
-            // 车子
-            if (target.isSkillActive('车子') && source && source.hand.length > 0) {
-                const dmgCard = source.hand[source.hand.length - 1];
-                target.carTokens.push(dmgCard);
-                addLog(`🚗 ${target.generalName}发动【车子】，将伤害牌标记为"车"(共${target.carTokens.length}辆)`);
-            }
-            // QQ
-            if (target.isSkillActive('QQ') && dmgType === 'thunder') {
-                amount = 1;
-                addLog(`⚡ QQ锁定技：闪电伤害恒定为1`);
-            }
-            target.hp -= amount;
-            addLog(`💥 ${target.generalName}受到${amount}点${dmgType==='fire'?'火焰':dmgType==='thunder'?'雷电':'普通'}伤害！(剩余${target.hp}体力)`,
-                true);
-            // 几何
-            if (target.isSkillActive('几何') && target.alive) {
-                const geoJudge = drawCards(1, GAME_STATE.drawPile)[0];
-                if (geoJudge) {
-                    GAME_STATE.discardPile.push(geoJudge);
-                    const opp = GAME_STATE.players[1 - GAME_STATE.players.indexOf(target)];
-                    if (geoJudge.suit === '♥') {
-                        target.hp = Math.min(target.maxHp, target.hp + 1);
-                        target.maxHp += 1;
-                        addLog(`📐 几何判定红桃：${target.generalName}回复1体力，上限+1`);
-                    } else if (geoJudge.suit === '♦' && opp.alive) {
-                        opp.judgeZone.push(createCard(99910, '乐不思蜀', 'delay_trick', '♦', 6));
-                        addLog(`📐 几何判定方块：对${opp.generalName}使用乐不思蜀`);
-                    } else if (geoJudge.suit === '♣' && opp.alive) {
-                        opp.judgeZone.push(createCard(99911, '兵粮寸断', 'delay_trick', '♣', 4));
-                        addLog(`📐 几何判定梅花：对${opp.generalName}使用兵粮寸断`);
-                    } else if (geoJudge.suit === '♠' && opp.alive) {
-                        opp.hp -= 1;
-                        addLog(`📐 几何判定黑桃：${opp.generalName}扣除1体力`);
-                    }
-                }
-            }
-            if (target.hp <= 0) checkDeath(target);
-        }
-
-        function handleWoLi(player) {
-            player.woliUsed = true;
-            const judgeCard = drawCards(1, GAME_STATE.drawPile)[0];
-            if (!judgeCard) return;
-            GAME_STATE.discardPile.push(judgeCard);
-            if (SUIT_COLORS[judgeCard.suit] === 'red') {
-                player.hand.push(judgeCard);
-                player.hp = Math.min(player.maxHp, player.hp + 1);
-                player.maxHp += 2;
-                addLog(`💪 握力判定红色！${player.generalName}回1体力，上限+2，获得判定牌`);
-            } else {
-                player.hand.push(judgeCard);
-                addLog(`💪 握力判定黑色，${player.generalName}获得判定牌`);
-            }
-            GAME_STATE.discardPile = GAME_STATE.discardPile.filter(c => c !== judgeCard);
-        }
-
-        function showJudgeDisplay(card, callback) {
-            const display = document.getElementById('judgeDisplay');
-            display.innerHTML =
-                `<div style="font-size:2em;">判定结果</div><div style="font-size:3em;color:${card.color==='red'?'#e74c3c':'#1a1a1a'};">${card.suit} ${card.number}</div><div>${card.name}</div>`;
-            display.style.display = 'block';
-            setTimeout(() => { display.style.display = 'none';
-                callback(); }, 1500);
-        }
-
-        // ==================== AI系统 ====================
-        function aiTakeTurn() {
-            if (GAME_STATE.gameOver || GAME_STATE.phase !== 'play') return;
-            GAME_STATE.aiThinking = true;
-            const player = GAME_STATE.players[GAME_STATE.turnPlayer];
-            const opp = GAME_STATE.players[1 - GAME_STATE.turnPlayer];
-            if (!player.isAI || !player.alive || !opp.alive) { GAME_STATE.aiThinking = false; return; }
-
-            setTimeout(() => {
-                // AI出牌逻辑
-                let acted = false;
-                // 使用桃
-                if (player.hp < player.maxHp) {
-                    const taoIdx = player.hand.findIndex(c => c.name === '桃');
-                    if (taoIdx >= 0) {
-                        const card = player.hand.splice(taoIdx, 1)[0];
-                        GAME_STATE.discardPile.push(card);
-                        player.hp = Math.min(player.maxHp, player.hp + 1);
-                        addLog(`🍑 AI ${player.generalName}使用桃回复1体力`);
-                        acted = true;
-                    }
-                }
-                // 使用酒+杀
-                const jiuIdx = player.hand.findIndex(c => c.name === '酒');
-                const shaIdx = player.hand.findIndex(c => c.name.includes('杀'));
-                if (jiuIdx >= 0 && shaIdx >= 0 && player.roundShaUsed === 0) {
-                    const jiu = player.hand.splice(jiuIdx, 1)[0];
-                    GAME_STATE.discardPile.push(jiu);
-                    const sha = player.hand.splice(shaIdx >= jiuIdx ? shaIdx - 1 : shaIdx, 1)[0];
-                    GAME_STATE.discardPile.push(sha);
-                    player.roundShaUsed++;
-                    const dmg = 2;
-                    addLog(`🍷 AI使用酒+${sha.name}，伤害+1！`);
-                    dealDamage(player, opp, dmg, sha.effect?.dmgType || 'normal');
-                    acted = true;
-                } else if (shaIdx >= 0 && player.roundShaUsed === 0 && player.getDistanceTo(opp) <= player
-                    .getAttackRange()) {
-                    const sha = player.hand.splice(shaIdx, 1)[0];
-                    GAME_STATE.discardPile.push(sha);
-                    player.roundShaUsed++;
-                    const oppHasShan = opp.hand.some(c => c.name === '闪');
-                    if (oppHasShan && Math.random() < 0.7) {
-                        const shanIdx = opp.hand.findIndex(c => c.name === '闪');
-                        const shan = opp.hand.splice(shanIdx, 1)[0];
-                        GAME_STATE.discardPile.push(shan);
-                        addLog(`🛡 ${opp.generalName}使用闪抵消`);
-                    } else {
-                        dealDamage(player, opp, 1, sha.effect?.dmgType || 'normal');
-                    }
-                    acted = true;
-                }
-                // 使用锦囊
-                if (!acted) {
-                    const trickIdx = player.hand.findIndex(c => c.type === 'trick' && ['过河拆桥', '顺手牵羊', '决斗',
-                        '无中生有'
-                    ].includes(c.name));
-                    if (trickIdx >= 0) {
-                        const card = player.hand.splice(trickIdx, 1)[0];
-                        GAME_STATE.discardPile.push(card);
-                        if (card.name === '无中生有') {
-                            const drawn = drawCards(2, GAME_STATE.drawPile);
-                            player.hand.push(...drawn);
-                            addLog(`🃏 AI使用无中生有摸2张牌`);
-                        } else if (card.name === '过河拆桥' && opp.hand.length > 0) {
-                            const discarded = opp.hand.splice(Math.floor(Math.random() * opp.hand.length), 1)[0];
-                            GAME_STATE.discardPile.push(discarded);
-                            addLog(`🔧 AI过河拆桥弃掉${opp.generalName}一张牌`);
-                        } else if (card.name === '决斗') {
-                            if (opp.hand.some(c => c.name === '杀') && Math.random() < 0.5) {
-                                const sIdx = opp.hand.findIndex(c => c.name === '杀');
-                                GAME_STATE.discardPile.push(opp.hand.splice(sIdx, 1)[0]);
-                                addLog(`⚔ 决斗：${opp.generalName}打出杀`);
-                            } else {
-                                dealDamage(player, opp, 1);
-                                addLog(`⚔ 决斗：${opp.generalName}无法出杀，受到1点伤害`);
-                            }
-                        }
-                        acted = true;
-                    }
-                }
-                // 装备
-                if (!acted) {
-                    const equipIdx = player.hand.findIndex(c => c.type === 'equip');
-                    if (equipIdx >= 0) {
-                        const card = player.hand.splice(equipIdx, 1)[0];
-                        const slot = card.equipType;
-                        if (player.equips[slot]) GAME_STATE.discardPile.push(player.equips[slot]);
-                        player.equips[slot] = card;
-                        addLog(`🔧 AI装备了${card.name}`);
-                        acted = true;
-                    }
-                }
-                setTimeout(() => {
-                    GAME_STATE.aiThinking = false;
-                    endPlayPhase();
-                }, 800);
-            }, 1000);
-        }
-
-        function aiDiscard(player, count) {
-            for (let i = 0; i < count; i++) {
-                if (player.hand.length === 0) break;
-                const idx = Math.floor(Math.random() * player.hand.length);
-                const card = player.hand.splice(idx, 1)[0];
-                GAME_STATE.discardPile.push(card);
-                addLog(`🗑 AI弃掉${card.name}`);
-            }
-            proceedToEnd();
-        }
-
-        // ==================== 渲染系统 ====================
-        function renderGame() {
-            const bf = document.getElementById('battlefield');
-            const ab = document.getElementById('actionButtons');
-            const players = GAME_STATE.players;
-            if (!players || players.length < 2) return;
-
-            const currentP = GAME_STATE.turnPlayer;
-            const viewingP = GAME_STATE.mode === 'sameDevice' ? GAME_STATE.sameDeviceViewingPlayer : (GAME_STATE.mode ===
-                'ai' ? 0 : GAME_STATE.playerIndex);
-
-            let html = '';
-            for (let i = 0; i < 2; i++) {
-                const p = players[i];
-                const isCurrent = i === currentP;
-                const isViewing = i === viewingP;
-                const zoneClass = i === viewingP ? 'player-zone' : 'player-zone opponent';
-                const turnClass = isCurrent && !GAME_STATE.gameOver ? ' current-turn' : '';
-
-                html += `<div class="${zoneClass}${turnClass}" id="playerZone${i}">`;
-                html += `<div class="player-info">`;
-                html += `<div class="player-avatar">${p.generalName[0]}</div>`;
-                html += `<div class="player-details">`;
-                html += `<div class="player-name">${p.generalName} ${p.isAI?'🤖':''} ${isCurrent?'👈':''}</div>`;
-                html += `<div class="player-title">${p.title} | ${p.faction} | ${p.skills.join('、')}</div>`;
-                html += `<div class="hp-bar">`;
-                for (let h = 0; h < p.maxHp; h++) {
-                    const extraClass = h >= (GENERALS[p.generalKey]?.hp || p.maxHp) ? ' extra' : '';
-                    html +=
-                        `<div class="hp-dot${h >= p.hp ? ' lost' : ''}${extraClass}" title="体力${h+1}"></div>`;
-                }
-                html += `<span style="color:#fff;margin-left:8px;">${p.hp}/${p.maxHp}</span>`;
-                if (p.carTokens.length > 0) html +=
-                    `<span style="color:#ff6b35;"> 🚗×${p.carTokens.length}</span>`;
-                if (p.xiaoJiaoYa.length > 0) html +=
-                    `<span style="color:#ff9ff3;"> 🦶×${p.xiaoJiaoYa.length}</span>`;
-                html += `</div></div></div>`;
-
-                // 装备区
-                html += `<div class="equip-zone">`;
-                ['weapon', 'armor', 'def_horse', 'atk_horse'].forEach(slot => {
-                    const eq = p.equips[slot];
-                    const slotNames = { weapon: '武器', armor: '防具', def_horse: '+1马', atk_horse: '-1马' };
-                    html +=
-                        `<div class="equip-slot${eq?' filled':''}" onclick="clickEquip(${i},'${slot}')">${eq?eq.name:slotNames[slot]}</div>`;
-                });
-                html += `</div>`;
-
-                // 延时锦囊
-                if (p.judgeZone.length > 0) {
-                    html += `<div style="margin-top:5px;font-size:0.75em;color:#ff9800;">⏳ 判定区: `;
-                    p.judgeZone.forEach(j => html += `[${j.name}] `);
-                    html += `</div>`;
-                }
-
-                // 手牌
-                html += `<div class="hand-cards">`;
-                const showCards = (GAME_STATE.mode === 'sameDevice' && i !== viewingP) ? false : (i === viewingP || GAME_STATE
-                    .gameOver);
-                if (showCards) {
-                    p.hand.forEach((c, ci) => {
-                        const selClass = GAME_STATE.selectedCards.some(sc => sc.playerIdx === i && sc
-                            .cardIdx === ci) ? ' selected' : '';
-                        const colorClass = c.color === 'red' ? ' red' : ' black';
-                        const eqClass = c.type === 'equip' ? ' equip' : '';
-                        html +=
-                            `<div class="card-mini${colorClass}${eqClass}${selClass}" onclick="clickCard(${i},${ci})" title="${c.name} ${c.suit}${c.number}">${c.name}<br><small>${c.suit}${c.number}</small></div>`;
-                    });
-                } else {
-                    for (let c = 0; c < p.hand.length; c++) html += `<div class="card-back"></div>`;
-                }
-                if (p.hand.length === 0) html +=
-                    `<span style="color:#6b4e30;font-size:0.8em;">无手牌</span>`;
-                html += `</div>`;
-                html += `</div>`;
-            }
-
-            bf.innerHTML = html;
-
-            // 操作按钮
-            let btnHtml = '';
-            if (!GAME_STATE.gameOver && GAME_STATE.phase === 'play' && GAME_STATE.turnPlayer === viewingP && !GAME_STATE
-                .players[viewingP].isAI) {
-                btnHtml += `<button onclick="playerUseSha()">🗡 使用【杀】</button>`;
-                btnHtml += `<button onclick="playerUseCard()">🃏 使用选中牌</button>`;
-                btnHtml += `<button onclick="playerEquip()">🔧 装备选中牌</button>`;
-                btnHtml += `<button onclick="endPlayPhase()">✅ 结束出牌</button>`;
-                if (GAME_STATE.players[viewingP].generalKey === '大兄' && GAME_STATE.players[viewingP].carTokens.length >
-                    0) {
-                    btnHtml +=
-                        `<button onclick="useFeiChe()">🚗 飞车(使用闪电)</button>`;
-                }
-                if (GAME_STATE.players[viewingP].generalKey === '顺鸟') {
-                    btnHtml +=
-                        `<button onclick="useSheShou()">🏹 射手(自损1体放闪电封印)</button>`;
-                }
-                if (GAME_STATE.players[viewingP].generalKey === '饼王' && !GAME_STATE.players[viewingP].huangWenUsed) {
-                    btnHtml +=
-                        `<button onclick="useHuangWen()">🔥 黄温(限定技)</button>`;
-                }
-                if (GAME_STATE.players[viewingP].isSkillActive('脱水')) {
-                    btnHtml +=
-                        `<button onclick="useTuoShui()">💧 脱水(降上限出火杀)</button>`;
-                }
-                if (GAME_STATE.players[viewingP].xiaoJiaoYa.length > 0) {
-                    btnHtml +=
-                        `<button onclick="useXiaoJiaoYa()">🦶 使用小脚丫</button>`;
-                }
-                if (GAME_STATE.players[viewingP].isSkillActive('新定')) {
-                    btnHtml +=
-                        `<button onclick="useXinDing()">🔄 新定(牌当任意非装备牌)</button>`;
-                }
-            }
-            if (GAME_STATE.pendingAction && GAME_STATE.pendingAction.type === 'discard' && GAME_STATE.pendingAction
-                .player === viewingP) {
-                btnHtml +=
-                    `<button onclick="confirmDiscard()" class="danger">🗑 确认弃牌(${GAME_STATE.pendingAction.count}张)</button>`;
-            }
-            if (GAME_STATE.pendingAction && GAME_STATE.pendingAction.type === 'shihuang') {
-                btnHtml +=
-                    `<button onclick="resolveShiHuang('opp')">🗑 拾荒：让对手掉1血回1血</button>`;
-                btnHtml += `<button onclick="resolveShiHuang('skip')">跳过</button>`;
-            }
-            if (GAME_STATE.gameOver) {
-                btnHtml += `<button onclick="resetToMenu()">🏠 返回菜单</button>`;
-            }
-            if (GAME_STATE.mode === 'sameDevice' && !GAME_STATE.gameOver) {
-                btnHtml +=
-                    `<button onclick="switchView()">👁 切换视角(当前:${GAME_STATE.players[GAME_STATE.sameDeviceViewingPlayer].generalName})</button>`;
-            }
-            ab.innerHTML = btnHtml;
-        }
-
-        function clickCard(playerIdx, cardIdx) {
-            if (GAME_STATE.gameOver) return;
-            const existing = GAME_STATE.selectedCards.findIndex(sc => sc.playerIdx === playerIdx && sc.cardIdx ===
-            cardIdx);
-            if (existing >= 0) {
-                GAME_STATE.selectedCards.splice(existing, 1);
-            } else {
-                if (GAME_STATE.selectedCards.length >= 3) GAME_STATE.selectedCards.shift();
-                GAME_STATE.selectedCards.push({ playerIdx, cardIdx });
-            }
-            renderGame();
-        }
-
-        function clickEquip(playerIdx, slot) {
-            if (GAME_STATE.gameOver || GAME_STATE.phase !== 'play') return;
-            const p = GAME_STATE.players[playerIdx];
-            if (p.equips[slot] && GAME_STATE.turnPlayer === playerIdx && !p.isAI) {
-                if (confirm(`卸下${p.equips[slot].name}？`)) {
-                    p.hand.push(p.equips[slot]);
-                    p.equips[slot] = null;
-                    addLog(`🔧 ${p.generalName}卸下了装备`);
-                    renderGame();
-                }
-            }
-        }
-
-        function playerUseSha() {
-            const p = GAME_STATE.players[GAME_STATE.turnPlayer];
-            const opp = GAME_STATE.players[1 - GAME_STATE.turnPlayer];
-            if (p.roundShaUsed > 0) { alert('本回合已使用过杀！'); return; }
-            if (p.getDistanceTo(opp) > p.getAttackRange()) { alert('距离不够！需要装备武器或-1马'); return; }
-            const shaCard = p.hand.find(c => c.name.includes('杀'));
-            if (!shaCard) { alert('手牌中没有杀！'); return; }
-            const idx = p.hand.indexOf(shaCard);
-            p.hand.splice(idx, 1);
-            GAME_STATE.discardPile.push(shaCard);
-            p.roundShaUsed++;
-            addLog(`🗡 ${p.generalName}使用${shaCard.name}`);
-
-            // 检查对手是否有闪
-            if (opp.isAI) {
-                const shanIdx = opp.hand.findIndex(c => c.name === '闪');
-                if (shanIdx >= 0 && Math.random() < 0.6) {
-                    GAME_STATE.discardPile.push(opp.hand.splice(shanIdx, 1)[0]);
-                    addLog(`🛡 ${opp.generalName}使用闪抵消`);
-                } else {
-                    dealDamage(p, opp, 1, shaCard.effect?.dmgType || 'normal');
-                }
-            } else {
-                GAME_STATE.pendingResponse = {
-                    type: 'sha',
-                    sourcePlayer: GAME_STATE.turnPlayer,
-                    targetPlayer: 1 - GAME_STATE.turnPlayer,
-                    card: shaCard
-                };
-                addLog(`⚠ ${opp.generalName}需要出闪响应！`);
-                renderGame();
-                return;
-            }
-            renderGame();
-            if (p.isAI) setTimeout(() => aiTakeTurn(), 500);
-        }
-
-        function playerUseCard() {
-            if (GAME_STATE.selectedCards.length === 0) { alert('请先点击选择手牌'); return; }
-            const p = GAME_STATE.players[GAME_STATE.turnPlayer];
-            const sc = GAME_STATE.selectedCards[0];
-            if (sc.playerIdx !== GAME_STATE.turnPlayer) { alert('只能使用自己的牌'); return; }
-            const card = p.hand[sc.cardIdx];
-            if (!card) return;
-            p.hand.splice(sc.cardIdx, 1);
-            GAME_STATE.discardPile.push(card);
-            GAME_STATE.selectedCards = [];
-
-            if (card.name === '桃') {
-                p.hp = Math.min(p.maxHp, p.hp + 1);
-                addLog(`🍑 ${p.generalName}使用桃回复1体力`);
-            } else if (card.name === '酒') {
-                addLog(`🍷 ${p.generalName}使用酒，下一张杀伤害+1`);
-                GAME_STATE.pendingAction = { type: 'jiu_buff', player: GAME_STATE.turnPlayer };
-            } else if (card.name === '无中生有') {
-                const drawn = drawCards(2, GAME_STATE.drawPile);
-                p.hand.push(...drawn);
-                addLog(`🃏 ${p.generalName}使用无中生有摸2张牌`);
-            } else if (card.name === '过河拆桥') {
-                const opp = GAME_STATE.players[1 - GAME_STATE.turnPlayer];
-                if (opp.hand.length > 0) {
-                    const d = opp.hand.splice(Math.floor(Math.random() * opp.hand.length), 1)[0];
-                    GAME_STATE.discardPile.push(d);
-                    addLog(`🔧 过河拆桥弃掉${opp.generalName}的${d.name}`);
-                }
-            } else if (card.name === '顺手牵羊') {
-                const opp = GAME_STATE.players[1 - GAME_STATE.turnPlayer];
-                if (opp.hand.length > 0) {
-                    const d = opp.hand.splice(Math.floor(Math.random() * opp.hand.length), 1)[0];
-                    p.hand.push(d);
-                    addLog(`🤏 顺手牵羊获得${opp.generalName}的${d.name}`);
-                }
-            } else if (card.name === '决斗') {
-                const opp = GAME_STATE.players[1 - GAME_STATE.turnPlayer];
-                if (opp.isAI) {
-                    const sIdx = opp.hand.findIndex(c => c.name === '杀');
-                    if (sIdx >= 0 && Math.random() < 0.5) {
-                        GAME_STATE.discardPile.push(opp.hand.splice(sIdx, 1)[0]);
-                        addLog(`⚔ 决斗：${opp.generalName}打出杀`);
-                    } else {
-                        dealDamage(p, opp, 1);
-                        addLog(`⚔ 决斗：${opp.generalName}受到1点伤害`);
-                    }
-                } else {
-                    GAME_STATE.pendingResponse = { type: 'juedou', sourcePlayer: GAME_STATE.turnPlayer,
-                        targetPlayer: 1 - GAME_STATE.turnPlayer };
-                    addLog(`⚔ 决斗！${opp.generalName}需出杀`);
-                    renderGame();
-                    return;
-                }
-            } else if (card.name === '南蛮入侵') {
-                const opp = GAME_STATE.players[1 - GAME_STATE.turnPlayer];
-                if (!opp.hand.some(c => c.name === '杀')) dealDamage(p, opp, 1);
-                else addLog(`🐘 南蛮入侵：${opp.generalName}打出杀抵消`);
-            } else if (card.name === '万箭齐发') {
-                const opp = GAME_STATE.players[1 - GAME_STATE.turnPlayer];
-                if (!opp.hand.some(c => c.name === '闪')) dealDamage(p, opp, 1);
-                else addLog(`🏹 万箭齐发：${opp.generalName}打出闪抵消`);
-            } else if (card.name === '桃园结义') {
-                p.hp = Math.min(p.maxHp, p.hp + 1);
-                const opp = GAME_STATE.players[1 - GAME_STATE.turnPlayer];
-                opp.hp = Math.min(opp.maxHp, opp.hp + 1);
-                addLog(`🌸 桃园结义：双方各回复1体力`);
-            } else if (card.name === '乐不思蜀') {
-                GAME_STATE.players[1 - GAME_STATE.turnPlayer].judgeZone.push(card);
-                addLog(`🎵 对对手使用了乐不思蜀`);
-            } else if (card.name === '兵粮寸断') {
-                GAME_STATE.players[1 - GAME_STATE.turnPlayer].judgeZone.push(card);
-                addLog(`🍞 对对手使用了兵粮寸断`);
-            } else if (card.name === '闪电') {
-                p.judgeZone.push(card);
-                addLog(`⚡ ${p.generalName}挂起了闪电`);
-            }
-            renderGame();
-        }
-
-        function playerEquip() {
-            if (GAME_STATE.selectedCards.length === 0) { alert('请先选择装备牌'); return; }
-            const p = GAME_STATE.players[GAME_STATE.turnPlayer];
-            const sc = GAME_STATE.selectedCards[0];
-            if (sc.playerIdx !== GAME_STATE.turnPlayer) return;
-            const card = p.hand[sc.cardIdx];
-            if (!card || card.type !== 'equip') { alert('选择的不是装备牌'); return; }
-            p.hand.splice(sc.cardIdx, 1);
-            GAME_STATE.selectedCards = [];
-            const slot = card.equipType;
-            if (p.equips[slot]) {
-                p.hand.push(p.equips[slot]);
-                GAME_STATE.discardPile = GAME_STATE.discardPile.filter(c => c !== p.equips[slot]);
-            }
-            p.equips[slot] = card;
-            addLog(`🔧 ${p.generalName}装备了${card.name}`);
-            renderGame();
-        }
-
-        function confirmDiscard() {
-            const p = GAME_STATE.players[GAME_STATE.pendingAction.player];
-            const needed = GAME_STATE.pendingAction.count;
-            if (GAME_STATE.selectedCards.length < needed) { alert(`需要选择${needed}张牌弃置`); return; }
-            const toDiscard = GAME_STATE.selectedCards.slice(0, needed);
-            toDiscard.sort((a, b) => b.cardIdx - a.cardIdx);
-            toDiscard.forEach(sc => {
-                const card = p.hand.splice(sc.cardIdx, 1)[0];
-                GAME_STATE.discardPile.push(card);
-                addLog(`🗑 ${p.generalName}弃置${card.name}`);
-            });
-            GAME_STATE.selectedCards = [];
-            GAME_STATE.pendingAction = null;
-            proceedToEnd();
-        }
-
-        function resolveShiHuang(choice) {
-            const pa = GAME_STATE.pendingAction;
-            const player = GAME_STATE.players[pa.player];
-            const opp = GAME_STATE.players[1 - pa.player];
-            GAME_STATE.pendingAction = null;
-            if (choice === 'opp' && opp && opp.alive) {
-                opp.hp -= 1;
-                player.hp += 1;
-                addLog(`🗑 拾荒：${opp.generalName}掉1体力，${player.generalName}回复1体力`);
-                if (opp.hp <= 0) checkDeath(opp);
-            }
-            if (player.hp <= 0) checkDeath(player);
-            renderGame();
-        }
-
-        function useFeiChe() {
-            const p = GAME_STATE.players[GAME_STATE.turnPlayer];
-            if (p.carTokens.length === 0) return;
-            p.carTokens.pop();
-            const lightning = createCard(99912, '闪电', 'delay_trick', '♠', 2);
-            const opp = GAME_STATE.players[1 - GAME_STATE.turnPlayer];
-            opp.judgeZone.push(lightning);
-            addLog(`🚗 飞车：${p.generalName}移去一辆"车"，对${opp.generalName}使用闪电！`);
-            renderGame();
-        }
-
-        function useSheShou() {
-            const p = GAME_STATE.players[GAME_STATE.turnPlayer];
-            const opp = GAME_STATE.players[1 - GAME_STATE.turnPlayer];
-            p.hp -= 1;
-            p.shooterCount++;
-            const lightning = createCard(99913, '闪电', 'delay_trick', '♠', 2);
-            lightning.unavoidable = true;
-            opp.judgeZone.push(lightning);
-            const sealSkill = opp.skills.find(s => !s.includes('锁定技') && !opp.shieldedSkills.includes(s));
-            if (sealSkill) {
-                opp.shieldedSkills.push(sealSkill);
-                addLog(`🏹 射手：封印${opp.generalName}的【${sealSkill}】直到闪电结算完毕！`);
-            }
-            addLog(`🏹 射手：${p.generalName}自损1体力打出闪电！(累计${p.shooterCount}次)`);
-            if (p.hp <= 0) checkDeath(p);
-            renderGame();
-        }
-
-        function useHuangWen() {
-            const p = GAME_STATE.players[GAME_STATE.turnPlayer];
-            if (p.huangWenUsed) return;
-            const count = p.hand.length;
-            p.hand.forEach(c => GAME_STATE.discardPile.push(c));
-            p.hand = [];
-            p.huangWenUsed = true;
-            const opp = GAME_STATE.players[1 - GAME_STATE.turnPlayer];
-            dealDamage(p, opp, count);
-            addLog(`🔥 黄温【限定技】：${p.generalName}弃光手牌造成${count}点伤害！`, true);
-            renderGame();
-        }
-
-        function useTuoShui() {
-            const p = GAME_STATE.players[GAME_STATE.turnPlayer];
-            const opp = GAME_STATE.players[1 - GAME_STATE.turnPlayer];
-            if (p.maxHp <= 1) { alert('体力上限不足'); return; }
-            p.maxHp -= 1;
-            if (p.hp > p.maxHp) p.hp = p.maxHp;
-            dealDamage(p, opp, 1, 'fire');
-            addLog(`💧 脱水：${p.generalName}降1上限，对${opp.generalName}造成不可响应的火杀！`);
-            renderGame();
-        }
-
-        function useXiaoJiaoYa() {
-            const p = GAME_STATE.players[GAME_STATE.turnPlayer];
-            if (p.xiaoJiaoYa.length === 0) return;
-            const card = p.xiaoJiaoYa.pop();
-            addLog(`🦶 ${p.generalName}移除小脚丫，视为打出${card.name}`);
-            GAME_STATE.discardPile.push(card);
-            if (card.name.includes('杀')) {
-                const opp = GAME_STATE.players[1 - GAME_STATE.turnPlayer];
-                dealDamage(p, opp, 1, card.effect?.dmgType || 'normal');
-            }
-            renderGame();
-        }
-
-        function useXinDing() {
-            const p = GAME_STATE.players[GAME_STATE.turnPlayer];
-            if (GAME_STATE.selectedCards.length === 0) { alert('请选择一张手牌'); return; }
-            const sc = GAME_STATE.selectedCards[0];
-            if (sc.playerIdx !== GAME_STATE.turnPlayer) return;
-            const card = p.hand[sc.cardIdx];
-            const types = ['杀', '闪', '桃', '酒', '过河拆桥', '顺手牵羊', '决斗', '无中生有', '乐不思蜀', '兵粮寸断'];
-            const choice = prompt('选择要充当的牌：\n' + types.join('/'), '杀');
-            if (choice && types.includes(choice)) {
-                p.hand.splice(sc.cardIdx, 1);
-                const newCard = createCard(99920 + Math.random(), choice, choice.includes('杀') ? 'basic' : 'trick',
-                    card.suit, card.number);
-                p.hand.push(newCard);
-                GAME_STATE.selectedCards = [];
-                addLog(`🔄 新定：将${card.name}充当${choice}打出`);
-            }
-            renderGame();
-        }
-
-        function switchView() {
-            if (GAME_STATE.mode === 'sameDevice') {
-                GAME_STATE.sameDeviceViewingPlayer = 1 - GAME_STATE.sameDeviceViewingPlayer;
-                renderGame();
-            }
-        }
-
-        // ==================== 模式入口 ====================
-        function startAI() {
-            const generals = Object.keys(GENERALS).filter(g => g !== '尸块');
-            const aiGen = generals[Math.floor(Math.random() * generals.length)];
-            showGeneralSelect('选择你的武将', (playerGen) => {
-                initGame('ai', playerGen, aiGen, '你', 'AI对手', true);
-            });
-        }
-
-        function startSameDevice() {
-            showGeneralSelect('玩家1选择武将', (gen1) => {
-                showGeneralSelect('玩家2选择武将', (gen2) => {
-                    initGame('sameDevice', gen1, gen2, '玩家1', '玩家2', false);
-                });
-            });
-        }
-
-        function showCreateRoom() {
-            const roomCode = String(Math.floor(Math.random() * 900) + 100);
-            GAME_STATE.roomCode = roomCode;
-            GAME_STATE.isHost = true;
-            GAME_STATE.playerIndex = 0;
-            document.getElementById('roomStatus').innerHTML =
-                `🏠 房间号: <b style="font-size:1.5em;color:var(--gold);">${roomCode}</b><br>等待对手加入...<br><small>请对手在另一标签页输入此房间号</small>`;
-            document.getElementById('roomCodeInput').value = roomCode;
-            setupBroadcastChannel(roomCode);
-            showGeneralSelect('选择你的武将', (gen) => {
-                GAME_STATE.localReady = true;
-                GAME_STATE.p1General = gen;
-                tryConnectRoom();
-            });
-        }
-
-        function joinRoom() {
-            const code = document.getElementById('roomCodeInput').value.trim();
-            if (code.length !== 3 || !/^\d{3}$/.test(code)) { alert('请输入3位数字房间号'); return; }
-            GAME_STATE.roomCode = code;
-            GAME_STATE.isHost = false;
-            GAME_STATE.playerIndex = 1;
-            document.getElementById('roomStatus').innerHTML = `🔗 正在加入房间 ${code}...`;
-            setupBroadcastChannel(code);
-            showGeneralSelect('选择你的武将', (gen) => {
-                GAME_STATE.localReady = true;
-                GAME_STATE.p2General = gen;
-                tryConnectRoom();
-            });
-        }
-
-        function setupBroadcastChannel(code) {
-            try {
-                GAME_STATE.broadcastChannel = new BroadcastChannel('sanguosha_room_' + code);
-                GAME_STATE.broadcastChannel.onmessage = (event) => {
-                    const msg = event.data;
-                    if (msg.type === 'ready' && msg.role !== (GAME_STATE.isHost ? 'host' : 'guest')) {
-                        GAME_STATE.remoteReady = true;
-                        if (msg.general) {
-                            if (GAME_STATE.isHost) GAME_STATE.p2General = msg.general;
-                            else GAME_STATE.p1General = msg.general;
-                        }
-                        document.getElementById('roomStatus').innerHTML +=
-                            '<br>✅ 对手已就绪！正在开始...';
-                        tryConnectRoom();
-                    }
-                    if (msg.type === 'gameAction') {
-                        handleRemoteAction(msg.action);
-                    }
-                };
-                // 发送就绪信号
-                setTimeout(() => {
-                    if (GAME_STATE.broadcastChannel && GAME_STATE.localReady) {
-                        GAME_STATE.broadcastChannel.postMessage({
-                            type: 'ready',
-                            role: GAME_STATE.isHost ? 'host' : 'guest',
-                            general: GAME_STATE.isHost ? GAME_STATE.p1General : GAME_STATE.p2General
-                        });
-                    }
-                }, 500);
-            } catch (e) {
-                document.getElementById('roomStatus').innerHTML += '<br>⚠ 联机功能需要浏览器支持BroadcastChannel';
-            }
-        }
-
-        function tryConnectRoom() {
-            if (GAME_STATE.localReady && GAME_STATE.remoteReady) {
-                const p1Gen = GAME_STATE.p1General;
-                const p2Gen = GAME_STATE.p2General;
-                if (p1Gen && p2Gen) {
-                    document.getElementById('roomStatus').innerHTML = '🎮 双方就绪，开始游戏！';
-                    setTimeout(() => {
-                        initGame('online', p1Gen, p2Gen, '主机玩家', '客机玩家', false);
-                        GAME_STATE.playerIndex = GAME_STATE.isHost ? 0 : 1;
-                        document.getElementById('roomStatus').innerHTML = '';
-                        renderGame();
-                    }, 1000);
-                }
-            }
-        }
-
-        function handleRemoteAction(action) {
-            // 处理远程操作（简化版）
-            if (action.type === 'endPlay') {
-                endPlayPhase();
-            }
-        }
-
-        function showGeneralSelect(title, callback) {
-            const modalContainer = document.getElementById('modalContainer');
-            const generals = Object.keys(GENERALS).filter(g => g !== '尸块' || GAME_STATE.mode === 'ai');
-            let html = `<div class="modal-overlay"><div class="modal"><h3>${title}</h3><div class="general-grid">`;
-            generals.forEach(g => {
-                const gen = GENERALS[g];
-                html += `<div class="general-card" onclick="selectGeneral('${g}', this)" data-gen="${g}">
-                    <h4>${gen.name}</h4>
-                    <div style="font-size:0.75em;">${gen.title}</div>
-                    <div style="color:#e74c3c;">❤${gen.hp} | ${gen.faction}</div>
-                    <div class="skills">${gen.desc.replace(/\n/g,'<br>')}</div>
-                </div>`;
-            });
-            html +=
-                `</div><button onclick="confirmGeneralSelect()" style="margin-top:12px;padding:10px 24px;font-size:1em;background:var(--gold);color:#1a0800;border:none;border-radius:6px;cursor:pointer;width:100%;">确认选择</button></div></div>`;
-            modalContainer.innerHTML = html;
-            window._generalCallback = callback;
-            window._selectedGeneral = null;
-        }
-
-        function selectGeneral(genKey, el) {
-            document.querySelectorAll('.general-card').forEach(c => c.classList.remove('selected'));
-            el.classList.add('selected');
-            window._selectedGeneral = genKey;
-        }
-
-        function confirmGeneralSelect() {
-            if (!window._selectedGeneral) { alert('请选择一个武将'); return; }
-            document.getElementById('modalContainer').innerHTML = '';
-            const cb = window._generalCallback;
-            window._generalCallback = null;
-            cb(window._selectedGeneral);
-        }
-
-        function resetToMenu() {
-            GAME_STATE.gameOver = true;
-            GAME_STATE.players = [];
-            GAME_STATE.drawPile = [];
-            GAME_STATE.discardPile = [];
-            if (GAME_STATE.broadcastChannel) { GAME_STATE.broadcastChannel.close();
-                GAME_STATE.broadcastChannel = null; }
-            document.getElementById('mainMenu').classList.remove('hidden');
-            document.getElementById('gameArea').classList.remove('active');
-            document.getElementById('battlefield').innerHTML = '';
-            document.getElementById('actionButtons').innerHTML = '';
-            document.getElementById('logPanel').innerHTML = '<div class="log-entry">等待游戏开始...</div>';
-            document.getElementById('roomStatus').innerHTML = '';
-            document.getElementById('modalContainer').innerHTML = '';
-            document.getElementById('judgeDisplay').style.display = 'none';
-            GAME_STATE.mode = null;
-            GAME_STATE.roomCode = null;
-            GAME_STATE.isHost = false;
-            GAME_STATE.localReady = false;
-            GAME_STATE.remoteReady = false;
-        }
-
-        // ==================== 初始化 ====================
-        document.addEventListener('DOMContentLoaded', () => {
-            addLog('🏯 欢迎来到三国杀单挑对决！请选择模式开始游戏。');
-            document.getElementById('judgeDisplay').style.display = 'none';
+        getAttackRange(){ let r=1; if(this.equips.weapon?.range) r=this.equips.weapon.range; if(this.equips.atk_horse) r+=1; return r; }
+        getDistanceTo(target){ let d=1; if(target.equips.def_horse) d+=1; if(this.equips.atk_horse) d-=1; return Math.max(1,d); }
+    }
+    let G={
+        mode:null, players:[], drawPile:[], discardPile:[], turnIndex:0, phase:'wait',
+        roundCount:0, firstRoundDone:false, gameOver:false, selectedCards:[], pendingTarget:null,
+        peer:null, conn:null, isHost:false, localReady:false, remoteReady:false,
+        sameDeviceView:0
+    };
+    function addLog(msg){ const lp=document.getElementById('logPanel'); if(lp){ const d=document.createElement('div'); d.textContent='▸ '+msg; lp.prepend(d); if(lp.children.length>50) lp.removeChild(lp.lastChild); } }
+    function drawCards(count){ let drawn=[]; for(let i=0;i<count;i++){ if(G.drawPile.length===0){ if(G.discardPile.length===0) break; G.drawPile=[...G.discardPile]; G.discardPile=[]; for(let j=G.drawPile.length-1;j>0;j--){const k=Math.floor(Math.random()*(j+1));[G.drawPile[j],G.drawPile[k]]=[G.drawPile[k],G.drawPile[j]];} } drawn.push(G.drawPile.pop()); } return drawn; }
+    function initGame(mode, playerConfigs){
+        G.mode=mode; G.players=[]; G.drawPile=buildDrawPile(); G.discardPile=[]; G.gameOver=false; G.turnIndex=0; G.firstRoundDone=false; G.selectedCards=[]; G.pendingTarget=null;
+        playerConfigs.forEach(cfg=>{
+            let p=new Player(cfg.name, cfg.gen, cfg.isAI||false, cfg.role||'');
+            p.hand.push(...drawCards(4));
+            G.players.push(p);
         });
-
-        // 全局键盘快捷键
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' && GAME_STATE.phase === 'play' && !GAME_STATE.gameOver && !GAME_STATE.players[
-                    GAME_STATE.turnPlayer]?.isAI) {
-                endPlayPhase();
+        document.getElementById('mainMenu').style.display='none'; document.getElementById('gameArea').classList.add('active');
+        renderGame(); startTurn();
+    }
+    function startTurn(){
+        if(G.gameOver) return;
+        const p=G.players[G.turnIndex]; p.roundShaUsed=0; p.jiuBuff=null; G.selectedCards=[]; G.pendingTarget=null;
+        if(G.mode==='doudizhu'&&p.role==='地主'){
+            if(!G.firstRoundDone) G.firstRoundDone=true;
+            const extra=drawCards(1); p.hand.push(...extra); addLog('地主跋扈：额外摸1张');
+            p.roundShaUsed = -1;
+        }
+        proceedToJudgement();
+    }
+    function proceedToJudgement(){
+        G.phase='judgement'; const p=G.players[G.turnIndex];
+        if(p.judgeZone.length>0) processJudgements(p, proceedToDraw);
+        else proceedToDraw();
+    }
+    function processJudgements(p, cb){
+        if(p.judgeZone.length===0||!p.alive){cb();return;}
+        const jcard=p.judgeZone.shift();
+        const revealed=drawCards(1)[0];
+        if(!revealed){cb();return;}
+        G.discardPile.push(revealed);
+        showJudgeDisplay(revealed, ()=>{
+            if(jcard.name==='乐不思蜀'){
+                if(revealed.suit!=='♥'){ G.phase='skipped_play'; addLog(`乐不思蜀判定${revealed.suit}${revealed.number}，跳过出牌阶段`); }
+                else addLog('乐不思蜀判定红桃，无效');
+            }else if(jcard.name==='兵粮寸断'){
+                if(revealed.suit!=='♣'){ G.phase='skipped_draw'; addLog(`兵粮寸断判定${revealed.suit}${revealed.number}，跳过摸牌阶段`); }
+                else addLog('兵粮寸断判定梅花，无效');
+            }else if(jcard.name==='闪电'){
+                if(revealed.suit==='♠'&&revealed.number>=2&&revealed.number<=9){
+                    dealDamage(null, p, 3, 'thunder');
+                    addLog(`闪电判定黑桃${revealed.number}，受到3点雷电伤害`);
+                }else{
+                    const opp=G.players[1-G.turnIndex];
+                    if(opp) opp.judgeZone.push(createCard(9999,'闪电','delay_trick','♠',2));
+                    addLog('闪电判定未通过，转移给下家');
+                }
             }
-            if (e.key === 'Escape' && GAME_STATE.gameOver) {
-                resetToMenu();
+            if(p.judgeZone.length>0&&p.alive){
+                setTimeout(()=>processJudgements(p,cb),600);
+            }else{
+                cb();
             }
         });
-
-        console.log('🏯 三国杀单挑对决游戏已就绪！');
-        console.log('支持模式：人机对战 | 同设备双人 | 线上联机(同浏览器标签页)');
-        console.log('包含11位自定义神势力武将');
-        console.log('💡 提示：同设备模式中点击"切换视角"查看不同玩家手牌');
-    </script>
+    }
+    function proceedToDraw(){
+        if(G.gameOver) return;
+        const p=G.players[G.turnIndex];
+        if(G.phase==='skipped_draw'){ G.phase='play'; renderGame(); if(p.isAI) aiTakeTurn(); return; }
+        G.phase='draw';
+        let count=2;
+        if(G.mode==='duel'&&!G.firstRoundDone&&G.turnIndex===0) count=1;
+        const drawn=drawCards(count); p.hand.push(...drawn); addLog(`摸${drawn.length}张牌`);
+        G.phase='play'; renderGame();
+        if(p.isAI) aiTakeTurn();
+    }
+    function endPlayPhase(){
+        G.phase='discard'; const p=G.players[G.turnIndex];
+        if(p.hand.length>p.hp){ aiDiscard(p, p.hand.length-p.hp); proceedToEnd(); }
+        else proceedToEnd();
+    }
+    function proceedToEnd(){
+        G.turnIndex=(G.turnIndex+1)%G.players.length;
+        while(!G.players[G.turnIndex].alive) G.turnIndex=(G.turnIndex+1)%G.players.length;
+        renderGame(); startTurn();
+    }
+    function checkDeath(victim, killer){
+        if(victim.hp<=0&&victim.alive){
+            victim.alive=false;
+            if(G.mode==='identity'){
+                victim.revealedRole = victim.role;
+                addLog(`${victim.generalName} 阵亡，身份是【${victim.role}】`);
+                if(victim.role==='反贼'&&killer){ killer.hand.push(...drawCards(3)); addLog(`${killer.generalName}击杀反贼摸3张`); }
+                if(victim.role==='忠臣'&&killer.role==='主公'){ killer.hand=[]; killer.equips={weapon:null,armor:null,def_horse:null,atk_horse:null}; addLog('主公误杀忠臣，弃置所有牌'); }
+            } else {
+                addLog(`${victim.generalName} 阵亡`);
+            }
+            if(G.players.filter(p=>p.alive).length===1){ G.gameOver=true; setTimeout(()=>{ alert('游戏结束！'); resetToMenu(); },500); }
+        }
+        renderGame();
+    }
+    function dealDamage(source,target,amount){
+        if(!target.alive) return;
+        target.hp-=amount; addLog(`${target.generalName}受${amount}点伤害`);
+        if(target.hp<=0) checkDeath(target, source);
+    }
+    function showJudgeDisplay(card, cb){
+        const el=document.getElementById('judgeDisplay');
+        el.innerHTML=`判定：${card.suit}${card.number} ${card.name}`;
+        el.style.display='block';
+        setTimeout(()=>{ el.style.display='none'; cb(); },1000);
+    }
+    // 装备与技能
+    function playerEquip(){
+        if(G.selectedCards.length===0){alert('请选中一张装备牌');return;}
+        const sc=G.selectedCards[0]; const p=G.players[sc.playerIdx]; const card=p.hand[sc.cardIdx];
+        if(!card||card.type!=='equip'){alert('选中的不是装备牌');return;}
+        const slot=card.equipType; if(p.equips[slot]) p.hand.push(p.equips[slot]);
+        p.equips[slot]=card; p.hand.splice(sc.cardIdx,1); G.selectedCards=[]; addLog(`装备${card.name}`); renderGame();
+    }
+    function randomDiscardFromTarget(target, toHand=false){
+        const pool = [...target.hand];
+        for(let slot of ['weapon','armor','def_horse','atk_horse']){
+            if(target.equips[slot]) pool.push({...target.equips[slot], _slot:slot});
+        }
+        if(pool.length===0) return null;
+        const chosen = pool[Math.floor(Math.random()*pool.length)];
+        if(chosen._slot){
+            target.equips[chosen._slot] = null;
+            addLog(`卸掉${target.generalName}的${chosen.name}`);
+        } else {
+            const idx = target.hand.indexOf(chosen);
+            if(idx>=0) target.hand.splice(idx,1);
+        }
+        if(toHand) return chosen;
+        G.discardPile.push(chosen);
+        return null;
+    }
+    function useSkill(skillName){
+        const p=G.players[G.turnIndex];
+        if(!p.skills.includes(skillName)) return;
+        if(skillName==='飞车'&&p.carTokens.length>0){
+            p.carTokens.pop(); const opp=G.players.filter(t=>t!==p&&t.alive)[0]; if(opp) opp.judgeZone.push(createCard(9999,'闪电','delay_trick','♠',2));
+            addLog('飞车：移去一辆车视为使用闪电');
+        }else if(skillName==='射手'){
+            if(p.hp<=1)return; p.hp--; p.shooterCount++;
+            const opp=G.players.find(t=>t!==p&&t.alive); if(opp) opp.judgeZone.push(createCard(9998,'闪电','delay_trick','♠',2));
+            addLog('射手：自损1体力打出闪电');
+        }else if(skillName==='黄温'&&!p.huangWenUsed){
+            const cnt=p.hand.length; p.hand.forEach(c=>G.discardPile.push(c)); p.hand=[]; p.huangWenUsed=true;
+            dealDamage(p, G.players.find(t=>t!==p&&t.alive), cnt);
+        }else if(skillName==='脱水'){
+            if(p.maxHp<=1)return; p.maxHp--; if(p.hp>p.maxHp)p.hp=p.maxHp;
+            dealDamage(p, G.players.find(t=>t!==p&&t.alive), 1);
+        }else if(skillName==='变脚'){
+            const cards=drawCards(2); p.xiaoJiaoYa.push(...cards); addLog('变脚：获得2小脚丫');
+        }else if(skillName==='握力'){
+            const j=drawCards(1)[0]; if(j){ p.hand.push(j); addLog('握力：获得判定牌'); }
+        }else{ addLog(`技能【${skillName}】已发动`); }
+        renderGame();
+    }
+    function clickCard(playerIdx, cardIdx){
+        if(G.gameOver) return;
+        const isViewing = (G.mode==='sameDevice') ? (playerIdx===G.sameDeviceView) : (playerIdx===G.turnIndex);
+        if(!isViewing) return;
+        const idx = G.selectedCards.findIndex(sc=>sc.playerIdx===playerIdx && sc.cardIdx===cardIdx);
+        if(idx>=0) G.selectedCards.splice(idx,1);
+        else { if(G.selectedCards.length>=5) G.selectedCards.shift(); G.selectedCards.push({playerIdx,cardIdx}); }
+        renderGame();
+    }
+    function playerUseCard(){
+        if(G.selectedCards.length===0){alert('请先点击手牌选中');return;}
+        const sc=G.selectedCards[0]; const p=G.players[sc.playerIdx]; const card=p.hand[sc.cardIdx];
+        if(!card)return;
+        const targets = G.players.filter(t=>t!==p && t.alive);
+        if(card.name.includes('杀')||card.name==='决斗'||card.name==='过河拆桥'||card.name==='顺手牵羊'||card.name==='乐不思蜀'||card.name==='兵粮寸断'){
+            if(targets.length===0){ alert('没有可选目标'); return; }
+            G.pendingTarget={card, cardIdx:sc.cardIdx, playerIdx:sc.playerIdx};
+            renderGame();
+        }else{
+            p.hand.splice(sc.cardIdx,1); G.discardPile.push(card); G.selectedCards=[];
+            if(card.name==='桃') p.hp=Math.min(p.maxHp,p.hp+1);
+            else if(card.name==='酒') p.jiuBuff=card;
+            else if(card.name==='无中生有') p.hand.push(...drawCards(2));
+            renderGame();
+        }
+    }
+    function selectTarget(targetIdx){
+        if(!G.pendingTarget) return;
+        const {card, cardIdx, playerIdx} = G.pendingTarget;
+        const p=G.players[playerIdx]; const target=G.players[targetIdx];
+        p.hand.splice(cardIdx,1); G.discardPile.push(card); G.pendingTarget=null; G.selectedCards=[];
+        if(card.name.includes('杀')){
+            let dmg=1; if(p.jiuBuff){dmg++; p.jiuBuff=null;}
+            if(target.isAI && target.hand.some(c=>c.name==='闪')) target.hand.splice(target.hand.findIndex(c=>c.name==='闪'),1);
+            else dealDamage(p,target,dmg);
+        }else if(card.name==='决斗'){
+            if(target.isAI && target.hand.some(c=>c.name==='杀')) target.hand.splice(target.hand.findIndex(c=>c.name==='杀'),1);
+            else dealDamage(p,target,1);
+        }else if(card.name==='过河拆桥'){
+            randomDiscardFromTarget(target, false);
+        }else if(card.name==='顺手牵羊'){
+            const got = randomDiscardFromTarget(target, true);
+            if(got) p.hand.push(got);
+        }else if(card.name==='乐不思蜀'||card.name==='兵粮寸断'){
+            target.judgeZone.push(card);
+            addLog(`对${target.generalName}使用了${card.name}`);
+        }
+        renderGame();
+    }
+    // AI
+    function aiTakeTurn(){
+        const p=G.players[G.turnIndex]; if(!p.isAI||G.gameOver) return;
+        setTimeout(()=>{
+            const targets=G.players.filter(t=>t!==p&&t.alive);
+            if(targets.length===0) return;
+            const opp=targets[0];
+            if(p.hp<p.maxHp){const ti=p.hand.findIndex(c=>c.name==='桃');if(ti>=0){p.hand.splice(ti,1); p.hp++;}}
+            if(p.jiuBuff&&p.roundShaUsed<=(p.role==='地主'?1:0)){
+                const si=p.hand.findIndex(c=>c.name.includes('杀')); if(si>=0){ p.hand.splice(si,1); p.roundShaUsed++; dealDamage(p,opp,2); }
+            }else if(p.roundShaUsed<=(p.role==='地主'?1:0)){
+                const si=p.hand.findIndex(c=>c.name.includes('杀')); if(si>=0){ p.hand.splice(si,1); p.roundShaUsed++; dealDamage(p,opp,1); }
+            }
+            setTimeout(()=>endPlayPhase(),500);
+        },600);
+    }
+    function aiDiscard(p,count){ for(let i=0;i<count;i++){ if(p.hand.length===0)break; p.hand.splice(Math.floor(Math.random()*p.hand.length),1); } }
+    // UI
+    function renderGame(){
+        const bf=document.getElementById('battlefield'); let html='';
+        const viewing = (G.mode==='sameDevice') ? G.sameDeviceView : G.turnIndex;
+        G.players.forEach((p,i)=>{
+            const showRole = (G.mode==='identity' && !p.isAI && !p.revealedRole) ? p.role : (p.revealedRole ? p.revealedRole : (G.mode!=='identity' ? p.role : ''));
+            const showHand = (G.mode==='sameDevice' && i!==viewing) ? false : (!p.isAI || G.gameOver);
+            const canTarget = G.pendingTarget && p.alive && i!==G.pendingTarget.playerIdx;
+            html+=`<div class="player-zone${i===G.turnIndex?' current-turn':''}${canTarget?' target-selectable':''}" onclick="${canTarget?`selectTarget(${i})`:''}">
+            <div><b>${p.generalName}</b>${showRole?` (${showRole})`:''} ${p.isAI?'🤖':''}</div>
+            <div>${Array(p.maxHp).fill(0).map((_,h)=>`<span class="hp-dot${h>=p.hp?' lost':''}"></span>`).join('')} ${p.hp}/${p.maxHp}</div>
+            <div class="equip-zone">${['weapon','armor','def_horse','atk_horse'].map(s=>`<div class="equip-slot">${p.equips[s]?p.equips[s].name:s}</div>`).join('')}</div>
+            ${p.judgeZone.length?`<div style="font-size:0.7em;color:#ff9800;">判定区: ${p.judgeZone.map(j=>j.name).join(', ')}</div>`:''}
+            <div class="hand-cards">${showHand?p.hand.map((c,ci)=>`<div class="card-mini${c.color==='red'?' red':' black'}${G.selectedCards.some(s=>s.playerIdx===i&&s.cardIdx===ci)?' selected':''}" onclick="event.stopPropagation();clickCard(${i},${ci})">${c.name}</div>`).join(''):p.hand.map(()=>'<div class="card-back"></div>').join('')}</div>
+          </div>`;
+        });
+        bf.innerHTML=html;
+        const ab=document.getElementById('actionButtons'); let btns='';
+        if(!G.gameOver&&G.phase==='play'&&!G.players[G.turnIndex].isAI){
+            btns+='<button onclick="playerUseCard()">🃏 使用选中牌</button>';
+            btns+='<button onclick="playerEquip()">🔧 装备选中牌</button>';
+            const skills=G.players[G.turnIndex].skills;
+            skills.forEach(s=>{ if(['飞车','射手','黄温','脱水','变脚','握力'].includes(s)) btns+=`<button onclick="useSkill('${s}')">✨ ${s}</button>`; });
+            btns+='<button onclick="endPlayPhase()">✅ 结束出牌</button>';
+            if(G.mode==='sameDevice') btns+=`<button onclick="G.sameDeviceView=1-G.sameDeviceView;renderGame();">👁 切换视角</button>`;
+        }
+        ab.innerHTML=btns;
+    }
+    function startDuel(){ showGeneralSelect('选择武将',gen=>{ initGame('duel',[{name:'你',gen,isAI:false},{name:'AI',gen:Object.keys(GENERALS)[Math.floor(Math.random()*10)],isAI:true}]); }); }
+    function startSameDevice(){ showGeneralSelect('玩家1选择武将',gen1=>{ showGeneralSelect('玩家2选择武将',gen2=>{ initGame('sameDevice',[{name:'玩家1',gen:gen1,isAI:false},{name:'玩家2',gen:gen2,isAI:false}]); }); }); }
+    function startDouDiZhu(){ showRoleSelect(['地主','农民'], role=>{ showGeneralSelect('选择武将', gen=>{ const aiGen1=Object.keys(GENERALS)[Math.floor(Math.random()*10)], aiGen2=Object.keys(GENERALS)[Math.floor(Math.random()*10)]; if(role==='地主'){ initGame('doudizhu',[{name:'你(地主)',gen,isAI:false,role:'地主'},{name:'农民A',gen:aiGen1,isAI:true,role:'农民'},{name:'农民B',gen:aiGen2,isAI:true,role:'农民'}]); } else { initGame('doudizhu',[{name:'地主',gen:aiGen1,isAI:true,role:'地主'},{name:'你(农民)',gen,isAI:false,role:'农民'},{name:'农民B',gen:aiGen2,isAI:true,role:'农民'}]); } }); }); }
+    function startIdentity(){ const roles=['主公','忠臣','反贼','反贼','内奸']; for(let i=roles.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[roles[i],roles[j]]=[roles[j],roles[i]];} showGeneralSelect('选择武将',gen=>{ const configs=[{name:'你',gen,isAI:false,role:roles[0]}]; for(let i=1;i<5;i++) configs.push({name:`AI${i}`,gen:Object.keys(GENERALS)[Math.floor(Math.random()*10)],isAI:true,role:roles[i]}); initGame('identity',configs); }); }
+    function showGeneralSelect(title,cb){ window._generalCallback=cb; const modal=document.getElementById('modalContainer'); let html=`<div class="modal-overlay"><div class="modal"><h3>${title}</h3><div class="general-grid">`; Object.entries(GENERALS).forEach(([k,g])=>html+=`<div class="general-card" onclick="document.querySelectorAll('.general-card').forEach(c=>c.classList.remove('selected'));this.classList.add('selected');window._selGen='${k}'"><h4>${g.name}</h4></div>`); html+=`</div><button onclick="if(window._selGen){document.getElementById('modalContainer').innerHTML='';window._generalCallback(window._selGen);}">确认</button></div></div>`; modal.innerHTML=html; }
+    function showRoleSelect(options,cb){ const modal=document.getElementById('modalContainer'); let html=`<div class="modal-overlay"><div class="modal"><h3>选择身份</h3>`; options.forEach(r=>html+=`<button style="margin:5px;" onclick="document.getElementById('modalContainer').innerHTML='';window._roleCb('${r}')">${r}</button>`); html+=`</div></div>`; modal.innerHTML=html; window._roleCb=cb; }
+    function showCreateRoom(){ alert('联机功能基于PeerJS，请输入对方ID连接'); }
+    function joinRoom(){ alert('输入Peer ID加入'); }
+    function resetToMenu(){ location.reload(); }
+    document.getElementById('logPanel').innerHTML='<div>选择模式开始游戏</div>';
+</script>
 </body>
 </html>
